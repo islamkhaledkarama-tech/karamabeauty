@@ -421,6 +421,8 @@
         var discount2 = 0;
         try { if (typeof appliedCoupon !== "undefined" && appliedCoupon && typeof COUPONS !== "undefined" && COUPONS[appliedCoupon]) discount2 += Math.round(subtotal2 * COUPONS[appliedCoupon]); } catch (err2) {}
         var shipping2 = subtotal2 >= threshold2 ? 0 : Number(govParts2[1]);
+        var gift2 = (typeof window.karamaGiftFee === "function" ? window.karamaGiftFee() : 0);
+        if (gift2) { items2.push({ sku: "gift-wrap", name: "تغليف هدايا 🎁", qty: 1, price: gift2, line_total: gift2 }); subtotal2 += gift2; }
         var total2 = subtotal2 - discount2 + shipping2;
         var order2 = {
           user_id: (typeof window.karamaUserId === "function" ? window.karamaUserId() : null),
@@ -472,6 +474,8 @@
           var discount = payment === "cod" ? Math.round(subtotal * rate) : 0;
           try { if (typeof appliedCoupon !== "undefined" && appliedCoupon && typeof COUPONS !== "undefined" && COUPONS[appliedCoupon]) discount += Math.round(subtotal * COUPONS[appliedCoupon]); } catch (e) {}
           var shipping = subtotal >= threshold ? 0 : Number(govParts[1]);
+          var giftFee = (typeof window.karamaGiftFee === "function" ? window.karamaGiftFee() : 0);
+          if (giftFee) { items.push({ sku: "gift-wrap", name: "تغليف هدايا 🎁", qty: 1, price: giftFee, line_total: giftFee }); subtotal += giftFee; }
           var order = {
             user_id: (typeof window.karamaUserId === "function" ? window.karamaUserId() : null),
             customer_name: document.getElementById("cust-name").value.trim(),
@@ -723,4 +727,346 @@
   else injectAccountButton();
   prefillCheckout();
 
+})();
+
+// Karama storefront v7 (2026-11-28): complete-your-routine upsells, recently
+// viewed, you-may-also-like, product Q&A, cart reminder, product deep links,
+// gift-wrap fee in saved orders. Runs after v6; never breaks the page.
+(function () {
+  var cfg = window.KARAMA_CONFIG || {};
+  if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
+  var HEADERS = { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY };
+  var GIFT_FEE = 25;
+  var RECENT_KEY = "karama_recent_v1";
+  var CART_TS_KEY = "karama_cart_ts_v1";
+
+  function giftChecked() {
+    var g = document.getElementById("gift-wrap");
+    return !!(g && g.checked);
+  }
+  window.karamaGiftFee = function () { return giftChecked() ? GIFT_FEE : 0; };
+
+  function productsReady() {
+    try { return typeof PRODUCTS !== "undefined" && PRODUCTS.length > 20; } catch (e) { return false; }
+  }
+  function byId(id) {
+    try { return PRODUCTS.find(function (p) { return p.id === id; }); } catch (e) { return null; }
+  }
+  function fmt(n) { try { return formatEGP(n); } catch (e) { return n + " ج.م"; } }
+
+  // ---------- Complete your routine (dynamic cart upsell) ----------
+  function renderRoutineUpsell() {
+    try {
+      if (!productsReady() || typeof cart === "undefined") return;
+      var upsell = document.getElementById("cart-upsell");
+      if (!upsell) return;
+      var box = document.getElementById("karama-routine-upsell");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "karama-routine-upsell";
+        box.style.cssText = "background:#faf7f2;border:1px solid rgba(184,137,74,.4);border-radius:12px;padding:12px;";
+        upsell.parentNode.insertBefore(box, upsell.nextSibling);
+      }
+      if (!cart.length) { box.style.display = "none"; return; }
+      var inCart = {};
+      var cats = {};
+      cart.forEach(function (i) {
+        inCart[i.id] = true;
+        var p = byId(i.id);
+        if (p) cats[p.category] = true;
+      });
+      var picks = PRODUCTS.filter(function (p) {
+        return !inCart[p.id] && p.id !== "sample-10ml" && p.newPrice > 0 && cats[p.category];
+      }).sort(function (a, b) {
+        var sa = a.oldPrice > a.newPrice ? (a.oldPrice - a.newPrice) / a.oldPrice : 0;
+        var sb = b.oldPrice > b.newPrice ? (b.oldPrice - b.newPrice) / b.oldPrice : 0;
+        return sb - sa;
+      }).slice(0, 3);
+      if (!picks.length) { box.style.display = "none"; return; }
+      box.style.display = "";
+      box.innerHTML = "";
+      var title = document.createElement("p");
+      title.style.cssText = "font-size:12px;font-weight:800;color:#8a6425;margin-bottom:8px;";
+      title.textContent = "✨ أكمل روتينك:";
+      box.appendChild(title);
+      picks.forEach(function (p) {
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;";
+        var info = document.createElement("div");
+        info.style.cssText = "min-width:0;";
+        var nm = document.createElement("p");
+        nm.style.cssText = "font-size:12px;font-weight:700;color:#1c1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;";
+        nm.textContent = p.name;
+        var pr = document.createElement("p");
+        pr.style.cssText = "font-size:11px;color:#8a6425;font-weight:800;";
+        pr.textContent = fmt(p.newPrice) + (p.oldPrice > p.newPrice ? " بدل " + fmt(p.oldPrice) : "");
+        info.appendChild(nm); info.appendChild(pr);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "+ أضف";
+        btn.style.cssText = "background:#1c1917;color:#fff;font-size:12px;font-weight:800;padding:6px 12px;border-radius:8px;border:none;cursor:pointer;flex:none;";
+        btn.onclick = function () { addToCart(p.id); };
+        row.appendChild(info); row.appendChild(btn);
+        box.appendChild(row);
+      });
+    } catch (e) { /* upsell never breaks the cart */ }
+  }
+
+  // ---------- Recently viewed ----------
+  function getRecent() { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch (e) { return []; } }
+  function pushRecent(id) {
+    try {
+      var r = getRecent().filter(function (x) { return x !== id; });
+      r.unshift(id);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(r.slice(0, 10)));
+    } catch (e) {}
+  }
+  function renderRecentSection() {
+    try {
+      if (!productsReady()) return;
+      var ids = getRecent();
+      if (!ids.length) return;
+      var items = ids.map(byId).filter(Boolean).slice(0, 10);
+      if (!items.length) return;
+      var wrap = document.getElementById("karama-recent-section");
+      var cards = items.map(function (p) {
+        return '<div style="min-width:240px;max-width:240px;flex:none;">' + window.productCardHTML(p) + '</div>';
+      }).join("");
+      var html = '<section class="max-w-6xl mx-auto px-4 pt-8">'
+        + '<h3 class="text-2xl font-extrabold mb-4" style="color:#4a112f;">👀 شاهدتها مؤخراً</h3>'
+        + '<div class="flex gap-4 overflow-x-auto no-scrollbar pb-2">' + cards + '</div></section>';
+      if (wrap) { wrap.innerHTML = html; return; }
+      var catalog = document.getElementById("catalog");
+      if (!catalog) return;
+      wrap = document.createElement("div");
+      wrap.id = "karama-recent-section";
+      wrap.innerHTML = html;
+      var homeSections = document.getElementById("karama-home-sections");
+      if (homeSections && homeSections.parentNode) homeSections.parentNode.insertBefore(wrap, homeSections.nextSibling);
+      else catalog.parentNode.insertBefore(wrap, catalog);
+    } catch (e) { /* recent never breaks the page */ }
+  }
+
+  // ---------- You may also like + Q&A + share link (inside product modal) ----------
+  function appendAlsoLike(body, p) {
+    try {
+      var picks = PRODUCTS.filter(function (x) {
+        return x.id !== p.id && x.category === p.category && x.id !== "sample-10ml" && x.newPrice > 0;
+      }).slice(0, 4);
+      if (!picks.length) return;
+      var wrap = document.createElement("div");
+      wrap.style.cssText = "margin-top:16px;border-top:1px solid #f5f0ea;padding-top:12px;";
+      var title = document.createElement("p");
+      title.style.cssText = "font-weight:800;font-size:14px;color:#1c1917;margin-bottom:8px;";
+      title.textContent = "💡 قد يعجبك أيضاً";
+      wrap.appendChild(title);
+      picks.forEach(function (x) {
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #faf7f2;";
+        var info = document.createElement("div");
+        info.style.cssText = "min-width:0;cursor:pointer;";
+        info.onclick = function () { openProductModal(x.id); };
+        var nm = document.createElement("p");
+        nm.style.cssText = "font-size:12px;font-weight:700;color:#1c1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;";
+        nm.textContent = x.name;
+        var pr = document.createElement("p");
+        pr.style.cssText = "font-size:11px;color:#8a6425;font-weight:800;";
+        pr.textContent = fmt(x.newPrice);
+        info.appendChild(nm); info.appendChild(pr);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "+ أضف";
+        btn.style.cssText = "background:#1c1917;color:#fff;font-size:12px;font-weight:800;padding:6px 12px;border-radius:8px;border:none;cursor:pointer;flex:none;";
+        btn.onclick = function () { addToCart(x.id); };
+        row.appendChild(info); row.appendChild(btn);
+        wrap.appendChild(row);
+      });
+      body.appendChild(wrap);
+    } catch (e) { /* also-like never breaks the modal */ }
+  }
+
+  function fetchQuestions(sku) {
+    var url = cfg.SUPABASE_URL + "/rest/v1/questions?select=customer_name,question,answer,created_at&sku=eq." + encodeURIComponent(sku) + "&order=created_at.desc&limit=50";
+    return fetch(url, { headers: HEADERS }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+  }
+
+  function appendQASection(body, p) {
+    try {
+      var wrap = document.createElement("div");
+      wrap.style.cssText = "margin-top:16px;border-top:1px solid #f5f0ea;padding-top:12px;";
+      var title = document.createElement("p");
+      title.style.cssText = "font-weight:800;font-size:14px;color:#1c1917;margin-bottom:6px;";
+      title.textContent = "❓ أسئلة وأجوبة";
+      wrap.appendChild(title);
+      var list = document.createElement("div");
+      wrap.appendChild(list);
+      function renderList(qs) {
+        list.innerHTML = "";
+        if (!qs.length) {
+          var e0 = document.createElement("p");
+          e0.style.cssText = "font-size:12px;color:#a8a29e;";
+          e0.textContent = "لسه مفيش أسئلة — اسألنا عن المنتج وهنرد عليك هنا.";
+          list.appendChild(e0);
+          return;
+        }
+        qs.forEach(function (q) {
+          var item = document.createElement("div");
+          item.style.cssText = "border-bottom:1px solid #f5f0ea;padding:8px 0;";
+          var qn = document.createElement("p");
+          qn.style.cssText = "font-size:12px;font-weight:800;color:#1c1917;";
+          qn.textContent = "س: " + (q.question || "");
+          item.appendChild(qn);
+          var by = document.createElement("p");
+          by.style.cssText = "font-size:11px;color:#a8a29e;";
+          by.textContent = "— " + (q.customer_name || "عميل");
+          item.appendChild(by);
+          var ans = document.createElement("p");
+          ans.style.cssText = "font-size:12px;line-height:1.8;margin-top:2px;color:" + (q.answer ? "#44403c" : "#a8a29e") + ";";
+          ans.textContent = q.answer ? ("ج: " + q.answer) : "بانتظار الرد…";
+          item.appendChild(ans);
+          list.appendChild(item);
+        });
+      }
+      fetchQuestions(p.id).then(renderList);
+
+      var form = document.createElement("div");
+      form.style.cssText = "margin-top:10px;background:#faf7f2;border:1px solid #f0e6da;border-radius:12px;padding:10px;";
+      var fTitle = document.createElement("p");
+      fTitle.style.cssText = "font-weight:800;font-size:12px;margin-bottom:6px;color:#4a112f;";
+      fTitle.textContent = "عندك سؤال عن المنتج؟";
+      form.appendChild(fTitle);
+      var nameIn = document.createElement("input");
+      nameIn.placeholder = "اسمك";
+      nameIn.style.cssText = "width:100%;border:1px solid #e7e5e4;border-radius:8px;padding:7px 10px;font-size:12px;margin-bottom:6px;background:#fff;";
+      form.appendChild(nameIn);
+      var qIn = document.createElement("textarea");
+      qIn.placeholder = "سؤالك…";
+      qIn.rows = 2;
+      qIn.style.cssText = "width:100%;border:1px solid #e7e5e4;border-radius:8px;padding:7px 10px;font-size:12px;margin-bottom:6px;background:#fff;resize:vertical;";
+      form.appendChild(qIn);
+      var submit = document.createElement("button");
+      submit.type = "button";
+      submit.textContent = "إرسال السؤال";
+      submit.style.cssText = "background:#4a112f;color:#fff;font-weight:800;font-size:12px;padding:8px 16px;border-radius:10px;border:none;cursor:pointer;";
+      var msg = document.createElement("p");
+      msg.style.cssText = "font-size:11px;margin-top:6px;font-weight:700;";
+      submit.onclick = function () {
+        var nm = nameIn.value.trim(), qq = qIn.value.trim();
+        if (!nm || !qq) { msg.style.color = "#be123c"; msg.textContent = "اكتب اسمك وسؤالك."; return; }
+        submit.disabled = true;
+        fetch(cfg.SUPABASE_URL + "/rest/v1/questions", {
+          method: "POST",
+          headers: Object.assign({ "Content-Type": "application/json", Prefer: "return=minimal" }, HEADERS),
+          body: JSON.stringify({ sku: p.id, customer_name: nm, question: qq })
+        }).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          msg.style.color = "#047857"; msg.textContent = "سؤالك وصلنا ✅ هنرد عليك هنا قريباً.";
+          nameIn.value = ""; qIn.value = "";
+          return fetchQuestions(p.id);
+        }).then(renderList).catch(function () {
+          msg.style.color = "#be123c"; msg.textContent = "حصلت مشكلة، جرّب تاني.";
+        }).finally(function () { submit.disabled = false; });
+      };
+      form.appendChild(submit);
+      form.appendChild(msg);
+      wrap.appendChild(form);
+      body.appendChild(wrap);
+    } catch (e) { /* Q&A never breaks the modal */ }
+  }
+
+  function appendShareLink(body, p) {
+    try {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "🔗 شارك المنتج";
+      btn.style.cssText = "margin-top:12px;background:#fff;border:1px solid #e7e5e4;color:#4a112f;font-weight:800;font-size:12px;padding:8px 16px;border-radius:10px;cursor:pointer;";
+      btn.onclick = function () {
+        var url = location.origin + "/?product=" + encodeURIComponent(p.id);
+        if (navigator.share) { navigator.share({ title: p.name, url: url }).catch(function () {}); }
+        else if (navigator.clipboard) {
+          navigator.clipboard.writeText(url).then(function () { btn.textContent = "✅ اتنسخ الرابط"; }).catch(function () {});
+        }
+      };
+      body.appendChild(btn);
+    } catch (e) { /* share never breaks the modal */ }
+  }
+
+  var _open = window.openProductModal;
+  window.openProductModal = function (id) {
+    _open(id);
+    pushRecent(id);
+    renderRecentSection();
+    var p = byId(id);
+    var body = document.getElementById("product-modal-body");
+    if (p && body) {
+      appendAlsoLike(body, p);
+      appendQASection(body, p);
+      appendShareLink(body, p);
+    }
+  };
+
+  // ---------- Cart reminder ----------
+  function showCartReminder() {
+    try {
+      if (typeof cart === "undefined" || !cart.length) return;
+      var ts = Number(localStorage.getItem(CART_TS_KEY) || 0);
+      if (!ts || Date.now() - ts < 30 * 60 * 1000) return;
+      if (document.getElementById("karama-cart-reminder")) return;
+      var bar = document.createElement("div");
+      bar.id = "karama-cart-reminder";
+      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:95;background:#4a112f;color:#fff;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 14px;font-size:13px;font-weight:800;flex-wrap:wrap;";
+      var txt = document.createElement("span");
+      txt.textContent = "🛍️ سلتك فيها منتجات مستنياك — أكمل طلبك قبل ما تخلص!";
+      var go = document.createElement("button");
+      go.type = "button";
+      go.textContent = "أكمل الطلب";
+      go.style.cssText = "background:#f5c86b;color:#4a112f;border:none;font-weight:900;font-size:12px;padding:7px 14px;border-radius:999px;cursor:pointer;";
+      go.onclick = function () { bar.remove(); try { toggleCart(true); } catch (e) {} };
+      var x = document.createElement("button");
+      x.type = "button";
+      x.textContent = "✕";
+      x.style.cssText = "background:none;border:none;color:#fff;font-size:14px;cursor:pointer;";
+      x.onclick = function () { bar.remove(); };
+      bar.appendChild(txt); bar.appendChild(go); bar.appendChild(x);
+      document.body.appendChild(bar);
+    } catch (e) { /* reminder never breaks the page */ }
+  }
+
+  // ---------- Wrap renderCart: upsell + cart timestamp ----------
+  var _renderCart = window.renderCart;
+  if (typeof _renderCart === "function") {
+    window.renderCart = function () {
+      _renderCart();
+      try {
+        if (typeof cart !== "undefined" && cart.length) localStorage.setItem(CART_TS_KEY, String(Date.now()));
+      } catch (e) {}
+      renderRoutineUpsell();
+    };
+  }
+
+  // ---------- Product deep link (?product=SKU) ----------
+  function openDeepLink() {
+    try {
+      var sku = new URLSearchParams(location.search).get("product");
+      if (!sku || !productsReady()) return false;
+      if (!byId(sku)) return false;
+      openProductModal(sku);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // Wait for the catalog, then: deep link, recent section, reminder
+  var tries = 0;
+  var iv = setInterval(function () {
+    tries++;
+    if (productsReady()) {
+      clearInterval(iv);
+      openDeepLink();
+      renderRecentSection();
+      renderRoutineUpsell();
+      showCartReminder();
+    } else if (tries > 40) {
+      clearInterval(iv);
+    }
+  }, 500);
 })();

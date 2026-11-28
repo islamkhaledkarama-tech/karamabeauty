@@ -4,6 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>كرامة بيوتي | مستحضرات التجميل والعطور الأصلية</title>
+  <meta name="description" content="كرامة بيوتي — متجر مستحضرات التجميل والعطور الأصلية في مصر: عناية بالبشرة والشعر، مكياج، وعطور أصلية مع توصيل لباب البيت ودفع عند الاستلام." />
+  <meta name="keywords" content="كرامة بيوتي, مستحضرات تجميل, عطور أصلية, عناية بالبشرة, عناية بالشعر, مكياج, مصر" />
+  <link rel="canonical" href="https://karamabeauty.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="كرامة بيوتي" />
+  <meta property="og:title" content="كرامة بيوتي | مستحضرات التجميل والعطور الأصلية" />
+  <meta property="og:description" content="عناية بالبشرة والشعر، مكياج وعطور أصلية — توصيل لكل مصر ودفع عند الاستلام." />
+  <meta property="og:url" content="https://karamabeauty.vercel.app/" />
+  <meta property="og:image" content="https://karamabeauty.vercel.app/icon-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Store","name":"كرامة بيوتي","url":"https://karamabeauty.vercel.app/","telephone":"+201064199914","currenciesAccepted":"EGP","paymentAccepted":"Cash, Credit Card","address":{"@type":"PostalAddress","addressCountry":"EG"},"sameAs":[]}
+  </script>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#4a112f">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -351,6 +364,7 @@
             <option value="الإسكندرية والدلتا|75">الإسكندرية والدلتا (شحن 75 ج.م)</option>
             <option value="الصعيد ومدن القناة|90">الصعيد ومدن القناة (شحن 90 ج.م)</option>
           </select>
+          <p id="delivery-estimate" class="text-[11px] font-bold text-brand-goldDark"></p>
           <input id="cust-address" required type="text" placeholder="العنوان التفصيلي (الشارع / العمارة / علامة مميزة)" class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm" />
 
           <div class="bg-brand-ivory p-3 rounded-xl border border-stone-200 space-y-2 text-xs">
@@ -369,6 +383,11 @@
             </label>
           </div>
 
+          <label class="flex items-center gap-2 cursor-pointer bg-brand-ivory border border-stone-200 rounded-xl px-3 py-2 text-xs font-bold">
+            <input type="checkbox" id="gift-wrap" onchange="renderCart()" />
+            <span>🎁 تغليف هدايا (+25 ج.م)</span>
+          </label>
+
           <div class="flex gap-2">
             <input id="coupon-code" type="text" placeholder="كود الخصم (إن وجد)" class="flex-1 border border-stone-300 rounded-xl px-3 py-2 text-sm" />
             <button type="button" onclick="applyCoupon()" class="px-4 py-2 rounded-xl bg-brand-ink text-white text-xs font-bold shrink-0">تفعيل</button>
@@ -381,6 +400,7 @@
             <div id="sum-discount-row" class="hidden flex justify-between text-emerald-700"><span>خصم الدفع كاش (5%):</span><strong id="sum-discount">0 ج.م</strong></div>
             <div id="sum-coupon-row" class="hidden flex justify-between text-emerald-700"><span id="sum-coupon-label">خصم الكوبون:</span><strong id="sum-coupon">0 ج.م</strong></div>
             <div class="flex justify-between"><span>مصاريف الشحن:</span><strong id="sum-shipping">0 ج.م</strong></div>
+            <div id="sum-gift-row" class="hidden flex justify-between"><span>تغليف هدايا:</span><strong id="sum-gift">0 ج.م</strong></div>
             <div class="flex justify-between text-sm font-extrabold border-t border-stone-200 pt-2">
               <span>الإجمالي المطلوب:</span><span id="sum-total" class="text-brand-goldDark">0 ج.م</span>
             </div>
@@ -889,7 +909,12 @@
       const baseShipping = Number(govVal[1] || 60);
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : baseShipping;
       const couponDiscount = appliedCoupon ? Math.round(subtotal * COUPONS[appliedCoupon]) : 0;
-      const total = subtotal - discount - couponDiscount + shipping;
+      const giftFee = document.getElementById("gift-wrap")?.checked ? 25 : 0;
+      const total = subtotal - discount - couponDiscount + shipping + giftFee;
+
+      const estimates = { "القاهرة والجيزة": "🚚 التوصيل المتوقع: 1–2 يوم عمل", "الإسكندرية والدلتا": "🚚 التوصيل المتوقع: 2–3 أيام عمل", "الصعيد ومدن القناة": "🚚 التوصيل المتوقع: 3–5 أيام عمل" };
+      const estEl = document.getElementById("delivery-estimate");
+      if (estEl) estEl.textContent = estimates[govVal[0]] || "";
 
       document.getElementById("sum-subtotal").textContent = formatEGP(subtotal);
       document.getElementById("sum-coupon-row").classList.toggle("hidden", couponDiscount === 0);
@@ -900,6 +925,8 @@
       document.getElementById("sum-discount-row").classList.toggle("hidden", discount === 0);
       document.getElementById("sum-discount").textContent = "- " + formatEGP(discount);
       document.getElementById("sum-shipping").textContent = shipping === 0 ? "مجاني 🎉" : formatEGP(shipping);
+      document.getElementById("sum-gift-row").classList.toggle("hidden", giftFee === 0);
+      document.getElementById("sum-gift").textContent = formatEGP(giftFee);
       document.getElementById("sum-total").textContent = formatEGP(total);
     }
 
@@ -934,7 +961,9 @@
       const discount = payment === "cod" ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : baseShipping;
       const couponDiscount = appliedCoupon ? Math.round(subtotal * COUPONS[appliedCoupon]) : 0;
-      const total = subtotal - discount - couponDiscount + shipping;
+      const giftFee = document.getElementById("gift-wrap")?.checked ? 25 : 0;
+      const total = subtotal - discount - couponDiscount + shipping + giftFee;
+      const estimates = { "القاهرة والجيزة": "1–2 يوم عمل", "الإسكندرية والدلتا": "2–3 أيام عمل", "الصعيد ومدن القناة": "3–5 أيام عمل" };
 
       const msg = [
         "🛍️ *طلب جديد — متجر كرامة بيوتي*",
@@ -952,6 +981,8 @@
         discount > 0 ? `خصم الدفع الإلكتروني: -${discount} ج.م` : null,
         couponDiscount > 0 ? `خصم الكوبون (${appliedCoupon}): -${couponDiscount} ج.م` : null,
         `الشحن: ${shipping === 0 ? "مجاني" : shipping + " ج.م"}`,
+        giftFee > 0 ? `تغليف هدايا: ${giftFee} ج.م 🎁` : null,
+        `🚚 التوصيل المتوقع: ${estimates[govName] || ""}`,
         `*الإجمالي النهائي: ${total} ج.م*`
       ].filter(Boolean).join("\n");
 
