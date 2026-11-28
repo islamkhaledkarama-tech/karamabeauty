@@ -423,6 +423,7 @@
         var shipping2 = subtotal2 >= threshold2 ? 0 : Number(govParts2[1]);
         var total2 = subtotal2 - discount2 + shipping2;
         var order2 = {
+          user_id: (typeof window.karamaUserId === "function" ? window.karamaUserId() : null),
           customer_name: document.getElementById("cust-name").value.trim(),
           customer_phone: document.getElementById("cust-phone").value.trim(),
           governorate: govParts2[0],
@@ -472,6 +473,7 @@
           try { if (typeof appliedCoupon !== "undefined" && appliedCoupon && typeof COUPONS !== "undefined" && COUPONS[appliedCoupon]) discount += Math.round(subtotal * COUPONS[appliedCoupon]); } catch (e) {}
           var shipping = subtotal >= threshold ? 0 : Number(govParts[1]);
           var order = {
+            user_id: (typeof window.karamaUserId === "function" ? window.karamaUserId() : null),
             customer_name: document.getElementById("cust-name").value.trim(),
             customer_phone: document.getElementById("cust-phone").value.trim(),
             governorate: govParts[0],
@@ -531,4 +533,194 @@
     renderHomeSections();
     renderFilterBar();
   }).catch(function (e) { console.warn("Supabase products load failed, keeping built-in catalog.", e); });
+
+  // ---------- Customer accounts + loyalty ----------
+  var SESSION_KEY = "karama_session_v1";
+  function getSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; } }
+  function setSession(sess) { try { sess ? localStorage.setItem(SESSION_KEY, JSON.stringify(sess)) : localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+  function authHeaders() {
+    var sess = getSession();
+    return sess ? { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + sess.access_token } : HEADERS;
+  }
+  window.karamaUserId = function () { var sess = getSession(); return sess && sess.user ? sess.user.id : null; };
+
+  function authFetch(path, body) {
+    return fetch(cfg.SUPABASE_URL + path, {
+      method: "POST",
+      headers: { apikey: cfg.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, data: j }; }); });
+  }
+
+  function upsertProfile(name, phone) {
+    var sess = getSession();
+    if (!sess || !sess.user) return Promise.resolve();
+    return fetch(cfg.SUPABASE_URL + "/rest/v1/profiles", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, authHeaders()),
+      body: JSON.stringify({ id: sess.user.id, email: sess.user.email, full_name: name || null, phone: phone || null })
+    }).catch(function () {});
+  }
+
+  function fetchProfile() {
+    var sess = getSession();
+    if (!sess || !sess.user) return Promise.resolve(null);
+    return fetch(cfg.SUPABASE_URL + "/rest/v1/profiles?id=eq." + sess.user.id + "&select=*", { headers: authHeaders() })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) { return rows && rows[0] ? rows[0] : null; })
+      .catch(function () { return null; });
+  }
+
+  function fetchMyOrders() {
+    var sess = getSession();
+    if (!sess || !sess.user) return Promise.resolve([]);
+    return fetch(cfg.SUPABASE_URL + "/rest/v1/orders?user_id=eq." + sess.user.id + "&select=id,created_at,total,status,tracking_number&order=created_at.desc&limit=20", { headers: authHeaders() })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .catch(function () { return []; });
+  }
+
+  function prefillCheckout() {
+    fetchProfile().then(function (p) {
+      if (!p) return;
+      var n = document.getElementById("cust-name"), ph = document.getElementById("cust-phone");
+      if (n && p.full_name && !n.value) n.value = p.full_name;
+      if (ph && p.phone && !ph.value) ph.value = p.phone;
+    });
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function openAccountModal() {
+    var old = document.getElementById("account-modal");
+    if (old) old.remove();
+    var overlay = el("div", "fixed inset-0 z-[90] bg-black/50 flex items-center justify-center p-4");
+    overlay.id = "account-modal";
+    var box = el("div", "bg-white rounded-2xl max-w-md w-full p-5 max-h-[90vh] overflow-y-auto");
+    var head = el("div", "flex items-center justify-between mb-4");
+    head.appendChild(el("h3", "font-black text-lg text-[#4a112f]", "👤 حسابي"));
+    var closeBtn = el("button", "text-2xl leading-none px-2", "×");
+    closeBtn.onclick = function () { overlay.remove(); };
+    head.appendChild(closeBtn);
+    box.appendChild(head);
+    var body = el("div");
+    box.appendChild(body);
+    overlay.appendChild(box);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.remove(); });
+    document.body.appendChild(overlay);
+
+    var sess = getSession();
+    if (!sess) {
+      var mode = "login";
+      var tabs = el("div", "flex gap-2 mb-4");
+      var loginTab = el("button", "flex-1 py-2 rounded-xl font-bold bg-[#4a112f] text-white", "تسجيل الدخول");
+      var signupTab = el("button", "flex-1 py-2 rounded-xl font-bold bg-stone-100", "حساب جديد");
+      tabs.appendChild(loginTab); tabs.appendChild(signupTab);
+      body.appendChild(tabs);
+      var form = el("div", "space-y-3");
+      var nameIn = el("input", "w-full border rounded-xl px-3 py-2"); nameIn.placeholder = "الاسم بالكامل"; nameIn.style.display = "none";
+      var phoneIn = el("input", "w-full border rounded-xl px-3 py-2"); phoneIn.placeholder = "رقم الموبايل"; phoneIn.style.display = "none";
+      var emailIn = el("input", "w-full border rounded-xl px-3 py-2"); emailIn.placeholder = "البريد الإلكتروني"; emailIn.type = "email";
+      var passIn = el("input", "w-full border rounded-xl px-3 py-2"); passIn.placeholder = "كلمة المرور"; passIn.type = "password";
+      var msg = el("p", "text-sm text-red-600");
+      var submit = el("button", "w-full py-2.5 rounded-xl font-black bg-[#B8894A] text-white", "دخول");
+      form.appendChild(nameIn); form.appendChild(phoneIn); form.appendChild(emailIn); form.appendChild(passIn); form.appendChild(msg); form.appendChild(submit);
+      body.appendChild(form);
+      body.appendChild(el("p", "text-xs text-stone-500 mt-3", "حسابك بيخليك تتابع طلباتك وتجمع نقاط ولاء: كل 10 ج.م من طلباتك المدفوعة = نقطة."));
+
+      function setMode(m) {
+        mode = m;
+        var isSignup = m === "signup";
+        nameIn.style.display = isSignup ? "" : "none";
+        phoneIn.style.display = isSignup ? "" : "none";
+        loginTab.className = "flex-1 py-2 rounded-xl font-bold " + (isSignup ? "bg-stone-100" : "bg-[#4a112f] text-white");
+        signupTab.className = "flex-1 py-2 rounded-xl font-bold " + (isSignup ? "bg-[#4a112f] text-white" : "bg-stone-100");
+        submit.textContent = isSignup ? "إنشاء الحساب" : "دخول";
+        msg.textContent = "";
+      }
+      loginTab.onclick = function () { setMode("login"); };
+      signupTab.onclick = function () { setMode("signup"); };
+
+      submit.onclick = function () {
+        msg.textContent = "";
+        submit.disabled = true;
+        var email = emailIn.value.trim(), password = passIn.value;
+        if (!email || !password) { msg.textContent = "دخل الإيميل وكلمة المرور."; submit.disabled = false; return; }
+        var req = mode === "signup"
+          ? authFetch("/auth/v1/signup", { email: email, password: password })
+          : authFetch("/auth/v1/token?grant_type=password", { email: email, password: password });
+        req.then(function (res) {
+          submit.disabled = false;
+          if (!res.ok) { msg.textContent = (res.data && (res.data.msg || res.data.message)) || "حصل خطأ، جرب تاني."; return; }
+          if (mode === "signup" && !res.data.access_token) {
+            msg.className = "text-sm text-emerald-700";
+            msg.textContent = "تم إنشاء الحساب! افتح إيميلك ودوس على رابط التأكيد وبعدين سجل دخول.";
+            setMode("login");
+            return;
+          }
+          setSession({ access_token: res.data.access_token, refresh_token: res.data.refresh_token, user: res.data.user });
+          upsertProfile(nameIn.value.trim(), phoneIn.value.trim()).then(function () {
+            prefillCheckout();
+            overlay.remove();
+            openAccountModal();
+          });
+        }).catch(function () { submit.disabled = false; msg.textContent = "حصل خطأ في الاتصال، جرب تاني."; });
+      };
+    } else {
+      body.appendChild(el("p", "text-sm text-stone-600 mb-1", "مسجل دخول بـ:"));
+      body.appendChild(el("p", "font-bold mb-4", sess.user && sess.user.email ? sess.user.email : ""));
+      var pointsBox = el("div", "bg-[#faf6ef] border border-[#B8894A]/40 rounded-xl p-3 mb-4 text-center");
+      pointsBox.appendChild(el("p", "text-sm text-stone-500", "نقاط الولاء"));
+      var pointsVal = el("p", "text-2xl font-black text-[#4a112f]", "…");
+      pointsBox.appendChild(pointsVal);
+      body.appendChild(pointsBox);
+      body.appendChild(el("h4", "font-black mb-2", "طلباتي"));
+      var list = el("div", "space-y-2 mb-4");
+      list.appendChild(el("p", "text-sm text-stone-500", "جاري التحميل…"));
+      body.appendChild(list);
+      var logout = el("button", "w-full py-2 rounded-xl font-bold bg-stone-100", "تسجيل الخروج");
+      logout.onclick = function () { setSession(null); overlay.remove(); };
+      body.appendChild(logout);
+
+      fetchMyOrders().then(function (orders) {
+        list.innerHTML = "";
+        var pts = 0;
+        orders.forEach(function (o) {
+          if (["paid", "delivered", "completed"].indexOf(o.status) !== -1) pts += Math.floor(Number(o.total || 0) / 10);
+        });
+        pointsVal.textContent = String(pts) + " نقطة";
+        if (!orders.length) { list.appendChild(el("p", "text-sm text-stone-500", "لسه مفيش طلبات على حسابك.")); return; }
+        orders.forEach(function (o) {
+          var row = el("div", "border rounded-xl p-3 text-sm flex items-center justify-between gap-2");
+          var left = el("div");
+          left.appendChild(el("p", "font-bold", Number(o.total || 0).toLocaleString("ar-EG") + " ج.م"));
+          left.appendChild(el("p", "text-stone-500 text-xs", new Date(o.created_at).toLocaleDateString("ar-EG") + " — " + o.status));
+          row.appendChild(left);
+          if (o.tracking_number) {
+            var a = el("a", "text-[#B8894A] font-bold text-xs", "تتبع الشحنة");
+            a.href = "https://bosta.co/tracking/" + encodeURIComponent(o.tracking_number);
+            a.target = "_blank"; a.rel = "noopener";
+            row.appendChild(a);
+          }
+          list.appendChild(row);
+        });
+      });
+    }
+  }
+
+  function injectAccountButton() {
+    if (document.getElementById("account-btn")) return;
+    var btn = el("button", "fixed bottom-24 left-4 z-[80] bg-[#4a112f] text-white font-bold px-4 py-2.5 rounded-full shadow-lg", "👤 حسابي");
+    btn.id = "account-btn";
+    btn.onclick = openAccountModal;
+    document.body.appendChild(btn);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectAccountButton);
+  else injectAccountButton();
+  prefillCheckout();
+
 })();
