@@ -1,4 +1,6 @@
-// Karama storefront: load products from Supabase (added 2026-11-25)
+// Karama storefront: load products from Supabase (v4 — 2026-11-28)
+// Adds: multi-image gallery in product modal, customer reviews (stars),
+// homepage sections (best sellers / new arrivals).
 // Keeps the built-in catalog as fallback if the fetch fails.
 (function () {
   var cfg = window.KARAMA_CONFIG || {};
@@ -13,6 +15,8 @@
     "from-lime-100 to-green-50"
   ];
 
+  var HEADERS = { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY };
+
   function iconFor(cat, name) {
     var s = (cat + " " + name).toLowerCase();
     if (s.indexOf("perfume") > -1 || s.indexOf("fragrance") > -1 || s.indexOf("spray") > -1 || s.indexOf("splash") > -1) return "perfume";
@@ -20,6 +24,15 @@
     if (s.indexOf("makeup") > -1 || s.indexOf("lip") > -1 || s.indexOf("nail") > -1 || s.indexOf("lash") > -1 || s.indexOf("mascara") > -1 || s.indexOf("foundation") > -1) return "makeup";
     if (s.indexOf("bundle") > -1 || s.indexOf("kit") > -1 || s.indexOf("trio") > -1 || s.indexOf("routine") > -1) return "bundle";
     return "cream";
+  }
+
+  function starsHTML(avg, size) {
+    var full = Math.round(avg || 0);
+    var out = "";
+    for (var i = 1; i <= 5; i++) {
+      out += '<span style="color:' + (i <= full ? "#c9a24b" : "#d6d3d1") + ';font-size:' + (size || 13) + 'px;">★</span>';
+    }
+    return out;
   }
 
   function mapRow(r, i) {
@@ -38,16 +51,24 @@
       icon: iconFor(cat, name),
       color: COLORS[i % COLORS.length],
       details: (r.details && typeof r.details === "object") ? r.details : {},
-      imageUrl: r.image_url || ""
+      imageUrl: r.image_url || "",
+      updatedAt: r.updated_at || "",
+      images: [],
+      ratingAvg: 0,
+      ratingCount: 0
     };
   }
 
-  // Product card: same markup as the original, with a real photo when available
+  // Product card: same markup as the original, with a real photo when available,
+  // plus a star-rating line when the product has customer reviews
   window.productCardHTML = function (p) {
     var saving = p.oldPrice > p.newPrice ? Math.round(((p.oldPrice - p.newPrice) / p.oldPrice) * 100) : 0;
     var visual = p.imageUrl
       ? '<img src="' + p.imageUrl + '" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover" onerror="this.style.display=\'none\'">'
       : getProductIllustration(p.icon);
+    var ratingLine = p.ratingCount > 0
+      ? '<div class="mb-2">' + starsHTML(p.ratingAvg, 12) + ' <span class="text-[11px] text-stone-400 font-bold">(' + p.ratingCount + ')</span></div>'
+      : '';
     return '<article class="bg-white rounded-2xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">'
       + '<div onclick="openProductModal(\'' + p.id + '\')" class="cursor-pointer relative h-44 bg-gradient-to-br ' + p.color + ' flex items-center justify-center border-b border-stone-100">'
       + (p.badge ? '<span class="absolute top-3 right-3 z-10 bg-brand-ink/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">' + p.badge + '</span>' : '')
@@ -57,6 +78,7 @@
       + '<div class="p-4 flex-1 flex flex-col">'
       + '<span class="text-[11px] font-bold text-brand-gold mb-1">' + p.category + '</span>'
       + '<h4 onclick="openProductModal(\'' + p.id + '\')" class="cursor-pointer font-extrabold text-sm sm:text-base leading-snug mb-1.5 hover:text-brand-gold transition">' + p.name + '</h4>'
+      + ratingLine
       + '<p class="text-xs text-brand-muted leading-relaxed mb-3 flex-1">' + p.shortDesc + '</p>'
       + '<div class="flex items-center justify-between gap-2 pt-3 border-t border-stone-100">'
       + '<div><span class="font-extrabold text-base text-brand-ink">' + formatEGP(p.newPrice) + '</span>'
@@ -68,8 +90,131 @@
       + '</div></div></div></article>';
   };
 
-  // Product modal: swap the illustration for the real photo after it opens,
-  // and append the full Arabic description when available
+  // ---------- Reviews ----------
+  function fetchReviewsFor(sku) {
+    var url = cfg.SUPABASE_URL + "/rest/v1/reviews?select=customer_name,rating,comment,created_at&sku=eq." + encodeURIComponent(sku) + "&order=created_at.desc&limit=50";
+    return fetch(url, { headers: HEADERS }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+  }
+
+  function renderReviews(box, reviews) {
+    box.innerHTML = "";
+    if (!reviews.length) {
+      var empty = document.createElement("p");
+      empty.style.cssText = "font-size:12px;color:#a8a29e;";
+      empty.textContent = "لسه مفيش تقييمات للمنتج ده — كن أول من يقيّم.";
+      box.appendChild(empty);
+      return;
+    }
+    reviews.forEach(function (rv) {
+      var item = document.createElement("div");
+      item.style.cssText = "border-bottom:1px solid #f5f0ea;padding:8px 0;";
+      var head = document.createElement("div");
+      head.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+      var nm = document.createElement("span");
+      nm.style.cssText = "font-weight:800;font-size:12px;color:#1c1917;";
+      nm.textContent = rv.customer_name || "عميل";
+      var st = document.createElement("span");
+      st.innerHTML = starsHTML(rv.rating, 12);
+      head.appendChild(nm); head.appendChild(st);
+      item.appendChild(head);
+      if (rv.comment) {
+        var cm = document.createElement("p");
+        cm.style.cssText = "font-size:12px;color:#57534e;line-height:1.8;margin-top:2px;";
+        cm.textContent = rv.comment;
+        item.appendChild(cm);
+      }
+      box.appendChild(item);
+    });
+  }
+
+  function appendReviewsSection(body, p) {
+    try {
+      var wrap = document.createElement("div");
+      wrap.style.cssText = "margin-top:16px;border-top:1px solid #f5f0ea;padding-top:12px;";
+      var title = document.createElement("p");
+      title.style.cssText = "font-weight:800;font-size:14px;color:#1c1917;margin-bottom:6px;";
+      title.textContent = "⭐ تقييمات العملاء";
+      wrap.appendChild(title);
+      if (p.ratingCount > 0) {
+        var avg = document.createElement("div");
+        avg.style.cssText = "margin-bottom:8px;font-size:12px;color:#78716c;font-weight:700;";
+        avg.innerHTML = starsHTML(p.ratingAvg, 14) + " " + p.ratingAvg.toFixed(1) + " من 5 (" + p.ratingCount + " تقييم)";
+        wrap.appendChild(avg);
+      }
+      var list = document.createElement("div");
+      wrap.appendChild(list);
+      fetchReviewsFor(p.id).then(function (revs) { renderReviews(list, revs); });
+
+      // Add-review form
+      var form = document.createElement("div");
+      form.style.cssText = "margin-top:10px;background:#faf7f2;border:1px solid #f0e6da;border-radius:12px;padding:10px;";
+      var fTitle = document.createElement("p");
+      fTitle.style.cssText = "font-weight:800;font-size:12px;margin-bottom:6px;color:#4a112f;";
+      fTitle.textContent = "قيّم المنتج";
+      form.appendChild(fTitle);
+      var nameIn = document.createElement("input");
+      nameIn.placeholder = "اسمك";
+      nameIn.style.cssText = "width:100%;border:1px solid #e7e5e4;border-radius:8px;padding:7px 10px;font-size:12px;margin-bottom:6px;background:#fff;";
+      form.appendChild(nameIn);
+      var chosen = 5;
+      var starRow = document.createElement("div");
+      starRow.style.cssText = "margin-bottom:6px;";
+      var starBtns = [];
+      function paintStars() {
+        starBtns.forEach(function (b, idx) { b.style.color = idx < chosen ? "#c9a24b" : "#d6d3d1"; });
+      }
+      for (var s = 1; s <= 5; s++) {
+        (function (val) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = "★";
+          b.style.cssText = "font-size:22px;line-height:1;background:none;border:none;cursor:pointer;padding:0 2px;";
+          b.onclick = function () { chosen = val; paintStars(); };
+          starBtns.push(b); starRow.appendChild(b);
+        })(s);
+      }
+      paintStars();
+      form.appendChild(starRow);
+      var commentIn = document.createElement("textarea");
+      commentIn.placeholder = "رأيك في المنتج (اختياري)";
+      commentIn.rows = 2;
+      commentIn.style.cssText = "width:100%;border:1px solid #e7e5e4;border-radius:8px;padding:7px 10px;font-size:12px;margin-bottom:6px;background:#fff;resize:vertical;";
+      form.appendChild(commentIn);
+      var submit = document.createElement("button");
+      submit.type = "button";
+      submit.textContent = "إرسال التقييم";
+      submit.style.cssText = "background:#4a112f;color:#fff;font-weight:800;font-size:12px;padding:8px 16px;border-radius:10px;border:none;cursor:pointer;";
+      var msg = document.createElement("p");
+      msg.style.cssText = "font-size:11px;margin-top:6px;font-weight:700;";
+      submit.onclick = function () {
+        var nm = nameIn.value.trim();
+        if (!nm) { msg.style.color = "#be123c"; msg.textContent = "اكتب اسمك الأول."; return; }
+        submit.disabled = true;
+        fetch(cfg.SUPABASE_URL + "/rest/v1/reviews", {
+          method: "POST",
+          headers: Object.assign({ "Content-Type": "application/json", Prefer: "return=minimal" }, HEADERS),
+          body: JSON.stringify({ sku: p.id, customer_name: nm, rating: chosen, comment: commentIn.value.trim() })
+        }).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          msg.style.color = "#047857"; msg.textContent = "شكراً! تقييمك اتسجل ✅";
+          nameIn.value = ""; commentIn.value = "";
+          return fetchReviewsFor(p.id);
+        }).then(function (revs) {
+          renderReviews(list, revs);
+          p.ratingCount = revs.length;
+          p.ratingAvg = revs.length ? revs.reduce(function (a, x) { return a + x.rating; }, 0) / revs.length : 0;
+        }).catch(function () {
+          msg.style.color = "#be123c"; msg.textContent = "حصلت مشكلة، جرّب تاني.";
+        }).finally(function () { submit.disabled = false; });
+      };
+      form.appendChild(submit);
+      form.appendChild(msg);
+      wrap.appendChild(form);
+      body.appendChild(wrap);
+    } catch (e) { /* reviews never break the modal */ }
+  }
+
+  // ---------- Product modal: gallery + description + reviews ----------
   var _openProductModal = window.openProductModal;
   window.openProductModal = function (id) {
     _openProductModal(id);
@@ -77,16 +222,40 @@
     if (!p) return;
     var body = document.getElementById("product-modal-body");
     if (!body) return;
-    if (p.imageUrl) {
-      var svg = body.querySelector("svg");
-      if (svg) {
-        var img = document.createElement("img");
-        img.src = p.imageUrl;
-        img.alt = "";
-        img.style.cssText = "width:100%;max-height:240px;object-fit:cover;border-radius:12px;";
-        svg.replaceWith(img);
+    try {
+      var imgs = (p.images && p.images.length) ? p.images : (p.imageUrl ? [p.imageUrl] : []);
+      if (imgs.length) {
+        var svg = body.querySelector("svg");
+        var holder = svg ? svg.parentElement : body.firstElementChild;
+        if (holder) {
+          holder.innerHTML = "";
+          holder.style.height = "auto";
+          var main = document.createElement("img");
+          main.src = imgs[0];
+          main.alt = "";
+          main.style.cssText = "width:100%;max-height:280px;object-fit:cover;border-radius:12px;display:block;";
+          holder.appendChild(main);
+          if (imgs.length > 1) {
+            var thumbs = document.createElement("div");
+            thumbs.style.cssText = "display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:2px;";
+            imgs.forEach(function (src, idx) {
+              var t = document.createElement("img");
+              t.src = src;
+              t.alt = "";
+              t.loading = "lazy";
+              t.style.cssText = "width:56px;height:56px;object-fit:cover;border-radius:8px;cursor:pointer;flex:none;border:2px solid " + (idx === 0 ? "#c9a24b" : "transparent") + ";";
+              t.onclick = function () {
+                main.src = src;
+                Array.prototype.forEach.call(thumbs.children, function (c) { c.style.borderColor = "transparent"; });
+                t.style.borderColor = "#c9a24b";
+              };
+              thumbs.appendChild(t);
+            });
+            holder.appendChild(thumbs);
+          }
+        }
       }
-    }
+    } catch (e) { /* gallery never breaks the modal */ }
     var desc = p.details && p.details.description_ar;
     if (desc) {
       var d = document.createElement("div");
@@ -94,11 +263,45 @@
       d.textContent = desc;
       body.appendChild(d);
     }
+    appendReviewsSection(body, p);
   };
 
+  // ---------- Homepage sections ----------
+  function sectionRow(title, items) {
+    if (!items.length) return "";
+    var cards = items.map(function (p) {
+      return '<div style="min-width:240px;max-width:240px;flex:none;">' + window.productCardHTML(p) + '</div>';
+    }).join("");
+    return '<section class="max-w-6xl mx-auto px-4 pt-8">'
+      + '<h3 class="text-2xl font-extrabold mb-4" style="color:#4a112f;">' + title + '</h3>'
+      + '<div class="flex gap-4 overflow-x-auto no-scrollbar pb-2">' + cards + '</div></section>';
+  }
+
+  function renderHomeSections() {
+    try {
+      if (document.getElementById("karama-home-sections")) return;
+      var catalog = document.getElementById("catalog");
+      if (!catalog || !PRODUCTS.length) return;
+      var real = PRODUCTS.filter(function (p) { return p.id !== "sample-10ml" && p.newPrice > 0; });
+      var best = real.slice().sort(function (a, b) {
+        var sa = a.oldPrice > a.newPrice ? (a.oldPrice - a.newPrice) / a.oldPrice : 0;
+        var sb = b.oldPrice > b.newPrice ? (b.oldPrice - b.newPrice) / b.oldPrice : 0;
+        return sb - sa;
+      }).slice(0, 10);
+      var fresh = real.slice().sort(function (a, b) {
+        return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+      }).slice(0, 10);
+      var wrap = document.createElement("div");
+      wrap.id = "karama-home-sections";
+      wrap.innerHTML = sectionRow("🔥 الأكثر مبيعاً", best) + sectionRow("✨ وصل حديثاً", fresh);
+      catalog.parentNode.insertBefore(wrap, catalog);
+    } catch (e) { /* sections never break the page */ }
+  }
+
+  // ---------- Data loading ----------
   function fetchPage(offset) {
-    var url = cfg.SUPABASE_URL + "/rest/v1/products?select=sku,name,category,old_price,new_price,stock,badge,short_desc,image_url,is_bundle,tags,details&stock=gt.0&order=name.asc&limit=1000&offset=" + offset;
-    return fetch(url, { headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY } })
+    var url = cfg.SUPABASE_URL + "/rest/v1/products?select=sku,name,category,old_price,new_price,stock,badge,short_desc,image_url,is_bundle,tags,details,updated_at&stock=gt.0&order=name.asc&limit=1000&offset=" + offset;
+    return fetch(url, { headers: HEADERS })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   }
 
@@ -108,6 +311,15 @@
       if (rows.length === 1000) return loadAll(offset + 1000, acc);
       return acc;
     });
+  }
+
+  function loadImagesMap() {
+    return fetch("/images.json").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+  }
+
+  function loadRatingAggregates() {
+    var url = cfg.SUPABASE_URL + "/rest/v1/reviews?select=sku,rating&limit=10000";
+    return fetch(url, { headers: HEADERS }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
   }
 
   // Save each checkout order to Supabase (public.orders) before WhatsApp opens.
@@ -145,12 +357,7 @@
           fetch(cfg.SUPABASE_URL + "/rest/v1/orders", {
             method: "POST",
             keepalive: true,
-            headers: {
-              apikey: cfg.SUPABASE_ANON_KEY,
-              Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY,
-              "Content-Type": "application/json",
-              Prefer: "return=minimal"
-            },
+            headers: Object.assign({ "Content-Type": "application/json", Prefer: "return=minimal" }, HEADERS),
             body: JSON.stringify(order)
           }).catch(function () {});
         }
@@ -162,9 +369,21 @@
   // Keep the original sample product: the cart upsell references it by id
   var sampleProduct = PRODUCTS.find(function (p) { return p.id === "sample-10ml"; });
 
-  loadAll(0, []).then(function (rows) {
+  Promise.all([loadAll(0, []), loadImagesMap(), loadRatingAggregates()]).then(function (res) {
+    var rows = res[0], imagesMap = res[1] || {}, ratings = res[2] || [];
     if (!rows.length) return;
-    var mapped = rows.map(mapRow);
+    var agg = {};
+    ratings.forEach(function (r) {
+      var k = String(r.sku);
+      if (!agg[k]) agg[k] = { sum: 0, n: 0 };
+      agg[k].sum += Number(r.rating) || 0; agg[k].n++;
+    });
+    var mapped = rows.map(function (r, i) {
+      var p = mapRow(r, i);
+      if (imagesMap[p.id]) p.images = imagesMap[p.id];
+      if (agg[p.id]) { p.ratingCount = agg[p.id].n; p.ratingAvg = agg[p.id].sum / agg[p.id].n; }
+      return p;
+    });
     if (sampleProduct && !mapped.some(function (p) { return p.id === "sample-10ml"; })) mapped.push(sampleProduct);
     PRODUCTS.length = 0;
     Array.prototype.push.apply(PRODUCTS, mapped);
@@ -180,5 +399,6 @@
     renderBundles();
     renderProducts();
     renderCart();
+    renderHomeSections();
   }).catch(function (e) { console.warn("Supabase products load failed, keeping built-in catalog.", e); });
 })();
