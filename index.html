@@ -942,6 +942,7 @@
       const couponDiscount = appliedCoupon ? Math.round(subtotal * COUPONS[appliedCoupon]) : 0;
       const giftFee = document.getElementById("gift-wrap")?.checked ? 25 : 0;
       const total = subtotal - discount - couponDiscount + shipping + giftFee;
+      document.getElementById("sum-subtotal")
 
       const estimates = { "القاهرة والجيزة": "🚚 التوصيل المتوقع: 1–2 يوم عمل", "الإسكندرية والدلتا": "🚚 التوصيل المتوقع: 2–3 أيام عمل", "الصعيد ومدن القناة": "🚚 التوصيل المتوقع: 3–5 أيام عمل" };
       const estEl = document.getElementById("delivery-estimate");
@@ -993,6 +994,7 @@
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : baseShipping;
       const couponDiscount = appliedCoupon ? Math.round(subtotal * COUPONS[appliedCoupon]) : 0;
       const giftFee = document.getElementById("gift-wrap")?.checked ? 25 : 0;
+      const freeGift = subtotal >= 1500;
       const total = subtotal - discount - couponDiscount + shipping + giftFee;
       const estimates = { "القاهرة والجيزة": "1–2 يوم عمل", "الإسكندرية والدلتا": "2–3 أيام عمل", "الصعيد ومدن القناة": "3–5 أيام عمل" };
 
@@ -1013,6 +1015,7 @@
         couponDiscount > 0 ? `خصم الكوبون (${appliedCoupon}): -${couponDiscount} ج.م` : null,
         `الشحن: ${shipping === 0 ? "مجاني" : shipping + " ج.م"}`,
         giftFee > 0 ? `تغليف هدايا: ${giftFee} ج.م 🎁` : null,
+        freeGift ? `🎁 هدية مجانية: Redrings Cotton Buds 100pcs (مجاناً)` : null,
         `🚚 التوصيل المتوقع: ${estimates[govName] || ""}`,
         `*الإجمالي النهائي: ${total} ج.م*`
       ].filter(Boolean).join("\n");

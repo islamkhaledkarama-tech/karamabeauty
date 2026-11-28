@@ -313,7 +313,7 @@
   }
 
   // ---------- Advanced filters ----------
-  window.KARAMA_FILTERS = { min: 0, max: 0, sort: "default", offersOnly: false, favsOnly: false };
+  window.KARAMA_FILTERS = { min: 0, max: 0, sort: "default", offersOnly: false, favsOnly: false, brand: "" };
   window.renderProducts = function () {
     var qEl = document.getElementById("search-input");
     var q = qEl ? qEl.value.trim().toLowerCase() : "";
@@ -325,7 +325,8 @@
       var matchPrice = (!f.min || p.newPrice >= f.min) && (!f.max || p.newPrice <= f.max);
       var matchOffers = !f.offersOnly || p.oldPrice > p.newPrice;
       var matchFavs = !f.favsOnly || favs.indexOf(p.id) > -1;
-      return matchCat && matchQ && matchPrice && matchOffers && matchFavs;
+      var matchBrand = !f.brand || p.name.toLowerCase().indexOf(f.brand.toLowerCase()) === 0;
+      return matchCat && matchQ && matchPrice && matchOffers && matchFavs && matchBrand;
     });
     if (f.sort === "price-asc") filtered.sort(function (a, b) { return a.newPrice - b.newPrice; });
     if (f.sort === "price-desc") filtered.sort(function (a, b) { return b.newPrice - a.newPrice; });
@@ -359,6 +360,10 @@
         + '<option value="price-asc">السعر: من الأقل</option>'
         + '<option value="price-desc">السعر: من الأعلى</option>'
         + '<option value="discount">الأعلى خصماً</option></select>'
+        + '<select id="flt-brand" class="border border-stone-300 rounded-xl px-3 py-2 bg-white">'
+        + '<option value="">البراند: الكل</option>'
+        + ["Golden", "Energy", "Morfose", "Ardell", "Redrings", "Oriense", "Deomania", "Souvenir", "Carroten", "KISS", "Slazenger", "Modish", "Lilien", "ZeroFrizz", "Schick", "Fashkool", "Gabrini", "Momento", "Revlon", "Cabana", "Calypso"].map(function (b) { return '<option value="' + b + '">' + b + '</option>'; }).join("")
+        + '</select>'
         + '<label class="flex items-center gap-1.5 bg-white border border-stone-300 rounded-xl px-3 py-2 cursor-pointer"><input id="flt-offers" type="checkbox"> العروض فقط</label>'
         + '<label class="flex items-center gap-1.5 bg-white border border-stone-300 rounded-xl px-3 py-2 cursor-pointer"><input id="flt-favs" type="checkbox"> ♥ المفضلة</label>';
       tabs.parentNode.insertBefore(bar, tabs.nextSibling);
@@ -368,9 +373,10 @@
         window.KARAMA_FILTERS.sort = document.getElementById("flt-sort").value;
         window.KARAMA_FILTERS.offersOnly = document.getElementById("flt-offers").checked;
         window.KARAMA_FILTERS.favsOnly = document.getElementById("flt-favs").checked;
+        window.KARAMA_FILTERS.brand = document.getElementById("flt-brand").value;
         window.renderProducts();
       }
-      ["flt-min", "flt-max", "flt-sort", "flt-offers", "flt-favs"].forEach(function (id) {
+      ["flt-min", "flt-max", "flt-sort", "flt-offers", "flt-favs", "flt-brand"].forEach(function (id) {
         var el = document.getElementById(id);
         el.addEventListener("change", apply);
         el.addEventListener("input", apply);
@@ -425,6 +431,7 @@
         var shipping2 = subtotal2 >= threshold2 ? 0 : Number(govParts2[1]);
         var gift2 = (typeof window.karamaGiftFee === "function" ? window.karamaGiftFee() : 0);
         if (gift2) { items2.push({ sku: "gift-wrap", name: "تغليف هدايا 🎁", qty: 1, price: gift2, line_total: gift2 }); subtotal2 += gift2; }
+        if (subtotal2 >= 1500) items2.push({ sku: "free-gift", name: "🎁 هدية مجانية: Redrings Cotton Buds 100pcs", qty: 1, price: 0, line_total: 0 });
         var total2 = subtotal2 - discount2 + shipping2;
         var order2 = {
           user_id: (typeof window.karamaUserId === "function" ? window.karamaUserId() : null),
@@ -478,6 +485,7 @@
           var shipping = subtotal >= threshold ? 0 : Number(govParts[1]);
           var giftFee = (typeof window.karamaGiftFee === "function" ? window.karamaGiftFee() : 0);
           if (giftFee) { items.push({ sku: "gift-wrap", name: "تغليف هدايا 🎁", qty: 1, price: giftFee, line_total: giftFee }); subtotal += giftFee; }
+          if (subtotal >= 1500) items.push({ sku: "free-gift", name: "🎁 هدية مجانية: Redrings Cotton Buds 100pcs", qty: 1, price: 0, line_total: 0 });
           var order = {
             user_id: (typeof window.karamaUserId === "function" ? window.karamaUserId() : null),
             customer_name: document.getElementById("cust-name").value.trim(),
@@ -1070,5 +1078,170 @@
     } else if (tries > 40) {
       clearInterval(iv);
     }
+  }, 500);
+})();
+
+/* ===== Karama v9 (2026-11-29): marquee bar, promo countdown, free-gift banner, newsletter popup ===== */
+(function () {
+  "use strict";
+  var cfg9 = window.KARAMA_CONFIG || {};
+  var GIFT_THRESHOLD = Number(cfg9.FREE_GIFT_THRESHOLD) || 1500;
+  var GIFT_NAME = cfg9.FREE_GIFT_NAME || "Redrings Cotton Buds 100pcs";
+  var PROMO_END = cfg9.PROMO_END || "2026-11-30T23:59:59+02:00";
+
+  function productsReady9() {
+    try { return typeof PRODUCTS !== "undefined" && PRODUCTS.length > 50; } catch (e) { return false; }
+  }
+  function byId9(id) {
+    try { return PRODUCTS.find(function (p) { return p.id === id; }); } catch (e) { return null; }
+  }
+  function cartSubtotal9() {
+    try {
+      if (typeof cart === "undefined") return 0;
+      var s = 0;
+      cart.forEach(function (i) { var p = byId9(i.id); if (p) s += p.newPrice * i.qty; });
+      return s;
+    } catch (e) { return 0; }
+  }
+
+  // ---------- 1) Scrolling marquee bar ----------
+  function renderMarquee() {
+    try {
+      if (document.getElementById("karama-marquee")) return;
+      var style = document.createElement("style");
+      style.textContent =
+        "@keyframes karama-marquee-scroll{from{transform:translateX(0)}to{transform:translateX(50%)}}" +
+        "#karama-marquee{overflow:hidden;background:#4a112f;color:#f5c86b;font-size:12px;font-weight:800;padding:7px 0;white-space:nowrap;}" +
+        "#karama-marquee .km-track{display:inline-block;animation:karama-marquee-scroll 28s linear infinite;}" +
+        "#karama-marquee .km-item{margin:0 18px;}" +
+        "@media (prefers-reduced-motion: reduce){#karama-marquee .km-track{animation:none}}";
+      document.head.appendChild(style);
+      var items = [
+        "🚚 شحن مجاني للطلبات فوق 1000 ج.م",
+        "💸 خصم 5% عند الدفع كاش",
+        "🎁 هدية مجانية للطلبات فوق 1500 ج.م",
+        "🏷️ كود KARAMA10 خصم 10%",
+        "✅ منتجات أصلية 100%"
+      ];
+      var html = items.map(function (t) { return '<span class="km-item">' + t + "</span>"; }).join("");
+      var bar = document.createElement("div");
+      bar.id = "karama-marquee";
+      bar.innerHTML = '<div class="km-track">' + html + html + "</div>";
+      document.body.insertBefore(bar, document.body.firstChild);
+    } catch (e) { /* marquee never breaks the page */ }
+  }
+
+  // ---------- 2) Promo countdown ----------
+  function renderCountdown() {
+    try {
+      if (document.getElementById("karama-countdown")) return;
+      var end = new Date(PROMO_END).getTime();
+      if (isNaN(end) || end < Date.now()) return;
+      var bar = document.createElement("div");
+      bar.id = "karama-countdown";
+      bar.style.cssText = "background:linear-gradient(90deg,#4a112f,#7a1e4d);color:#fff;text-align:center;font-weight:800;font-size:13px;padding:8px 10px;";
+      var marquee = document.getElementById("karama-marquee");
+      if (marquee && marquee.nextSibling) document.body.insertBefore(bar, marquee.nextSibling);
+      else document.body.insertBefore(bar, document.body.firstChild);
+      function tick() {
+        var diff = end - Date.now();
+        if (diff <= 0) { bar.remove(); return; }
+        var d = Math.floor(diff / 86400000);
+        var h = Math.floor((diff % 86400000) / 3600000);
+        var m = Math.floor((diff % 3600000) / 60000);
+        var s = Math.floor((diff % 60000) / 1000);
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        bar.textContent = "⏰ عروض نهاية نوفمبر تنتهي خلال " + (d > 0 ? d + " يوم و" : "") + pad(h) + ":" + pad(m) + ":" + pad(s);
+      }
+      tick();
+      setInterval(tick, 1000);
+    } catch (e) { /* countdown never breaks the page */ }
+  }
+
+  // ---------- 3) Free-gift banner in cart ----------
+  function renderGiftBanner() {
+    try {
+      if (!productsReady9() || typeof cart === "undefined") return;
+      var upsell = document.getElementById("cart-upsell");
+      if (!upsell) return;
+      var box = document.getElementById("karama-free-gift");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "karama-free-gift";
+        box.style.cssText = "border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;margin-bottom:8px;";
+        upsell.parentNode.insertBefore(box, upsell);
+      }
+      if (!cart.length) { box.style.display = "none"; return; }
+      var sub = cartSubtotal9();
+      box.style.display = "";
+      if (sub >= GIFT_THRESHOLD) {
+        box.style.background = "#ecfdf5";
+        box.style.border = "1px solid #6ee7b7";
+        box.style.color = "#065f46";
+        box.textContent = "🎁 مبروك! هديتك المجانية: " + GIFT_NAME + " — هتوصلك مع طلبك مجاناً.";
+      } else {
+        box.style.background = "#fffbeb";
+        box.style.border = "1px solid #fcd34d";
+        box.style.color = "#92400e";
+        box.textContent = "🎁 أضف منتجات بقيمة " + Math.ceil(GIFT_THRESHOLD - sub) + " ج.م كمان واحصل على هدية مجانية (" + GIFT_NAME + ").";
+      }
+    } catch (e) { /* gift banner never breaks the page */ }
+  }
+  var _renderCart9 = window.renderCart;
+  if (typeof _renderCart9 === "function") {
+    window.renderCart = function () { _renderCart9(); renderGiftBanner(); };
+  }
+
+  // ---------- 4) Newsletter popup ----------
+  function showNewsletter() {
+    try {
+      if (document.getElementById("karama-newsletter")) return;
+      var overlay = document.createElement("div");
+      overlay.id = "karama-newsletter";
+      overlay.style.cssText = "position:fixed;inset:0;background:rgba(28,25,23,.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;";
+      overlay.innerHTML =
+        '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);">'
+        + '<div style="font-size:34px;margin-bottom:6px;">💌</div>'
+        + '<h3 style="font-weight:900;color:#4a112f;font-size:18px;margin-bottom:6px;">اشترك في نشرة كرامة بيوتي</h3>'
+        + '<p style="color:#57534e;font-size:13px;margin-bottom:14px;">خد خصم 15% على أول طلب + أحدث العروض والمنتجات قبل أي حد.</p>'
+        + '<input id="karama-news-email" type="email" placeholder="بريدك الإلكتروني" style="width:100%;border:1px solid #d6d3d1;border-radius:12px;padding:11px 12px;font-size:14px;margin-bottom:10px;box-sizing:border-box;">'
+        + '<button id="karama-news-submit" style="width:100%;background:#4a112f;color:#f5c86b;border:none;border-radius:12px;padding:12px;font-weight:900;font-size:15px;cursor:pointer;">اشترك وخد الخصم</button>'
+        + '<button id="karama-news-close" style="background:none;border:none;color:#a8a29e;font-size:12px;margin-top:10px;cursor:pointer;">لأ شكراً</button>'
+        + '<p id="karama-news-msg" style="font-size:12px;margin-top:8px;min-height:16px;"></p>'
+        + "</div>";
+      document.body.appendChild(overlay);
+      function close(v) { try { localStorage.setItem("karama_newsletter_v1", v); } catch (e) {} overlay.remove(); }
+      document.getElementById("karama-news-close").onclick = function () { close("dismissed"); };
+      overlay.addEventListener("click", function (e) { if (e.target === overlay) close("dismissed"); });
+      document.getElementById("karama-news-submit").onclick = function () {
+        var email = document.getElementById("karama-news-email").value.trim();
+        var msg = document.getElementById("karama-news-msg");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.style.color = "#dc2626"; msg.textContent = "من فضلك اكتب بريد إلكتروني صحيح."; return; }
+        msg.style.color = "#57534e"; msg.textContent = "جاري الاشتراك…";
+        fetch(cfg9.SUPABASE_URL + "/rest/v1/newsletter", {
+          method: "POST",
+          headers: { apikey: cfg9.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg9.SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+          body: JSON.stringify({ email: email })
+        }).then(function (r) {
+          if (!r.ok) throw new Error("insert failed");
+          msg.style.color = "#059669";
+          msg.innerHTML = "🎉 تم الاشتراك! كود الخصم بتاعك: <strong>WELCOME15</strong> (خصم 15%)";
+          try { localStorage.setItem("karama_newsletter_v1", "done"); } catch (e) {}
+          setTimeout(function () { overlay.remove(); }, 3500);
+        }).catch(function () { msg.style.color = "#dc2626"; msg.textContent = "حصلت مشكلة، حاول تاني بعد شوية."; });
+      };
+    } catch (e) { /* newsletter never breaks the page */ }
+  }
+  try {
+    if (!localStorage.getItem("karama_newsletter_v1")) setTimeout(showNewsletter, 10000);
+  } catch (e) {}
+
+  renderMarquee();
+  renderCountdown();
+  var tries9 = 0;
+  var iv9 = setInterval(function () {
+    tries9++;
+    if (productsReady9()) { clearInterval(iv9); renderGiftBanner(); }
+    else if (tries9 > 40) clearInterval(iv9);
   }, 500);
 })();
