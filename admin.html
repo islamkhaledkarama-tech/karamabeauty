@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>استيراد المنتجات من Excel | كرامه بيوتي</title>
+  <title>استيراد المنتجات من Excel | كرامة بيوتي</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -19,7 +19,7 @@
     <!-- الهيدر -->
     <header class="bg-white rounded-2xl border border-stone-200 p-5 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-xl font-extrabold">لوحة استيراد Excel — كرامه بيوتي</h1>
+        <h1 class="text-xl font-extrabold">لوحة استيراد Excel — كرامة بيوتي</h1>
         <p class="text-xs text-stone-500 mt-1">مزامنة تلقائية للأسعار والمخزون مع Supabase اعتماداً على عمود <strong>New Price</strong></p>
       </div>
       <div class="flex items-center gap-2">
@@ -324,7 +324,7 @@
           new_price: newPrice,
           stock,
           badge: oldPrice > newPrice ? `وفر ${Math.round(oldPrice - newPrice)} ج.م` : (stock > 0 ? "متوفر الآن" : "نفد"),
-          short_desc: shortDesc || `${name} — أصلي 100% من كرامه بيوتي.`,
+          short_desc: shortDesc || `${name} — أصلي 100% من كرامة بيوتي.`,
           image_url: imageUrl,
           is_bundle: isBundle,
           tags: [category, name.split(" ")[0]].filter(Boolean),
@@ -379,7 +379,7 @@
           bar.style.width = pct + "%";
           txt.textContent = `تمت مزامنة ${uploaded} من ${preparedProducts.length} منتج (${pct}%)`;
         }
-        txt.textContent = `✅ تمت مزامنة جميع المنتجات (${uploaded} منتج) بنجاح في متجر كرامه بيوتي!`;
+        txt.textContent = `✅ تمت مزامنة جميع المنتجات (${uploaded} منتج) بنجاح في متجر كرامة بيوتي!`;
       } catch (err) {
         txt.textContent = `❌ حدث خطأ أثناء الرفع: ${err.message}`;
       } finally {
