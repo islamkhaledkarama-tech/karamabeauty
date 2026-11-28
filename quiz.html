@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اختبار البشرة والشعر | كرامة بيوتي</title>
+  <meta name="theme-color" content="#4a112f">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="/config.js"></script>
+  <style>
+    body { font-family: 'Cairo', sans-serif; background: #FAF7F2; color: #1C1917; margin: 0; line-height: 1.9; }
+    header { background: #4a112f; color: #fff; padding: 18px; text-align: center; }
+    header a { color: #fff; text-decoration: none; font-weight: 800; font-size: 22px; }
+    header .tag { color: #c9a24b; font-size: 13px; font-weight: 700; }
+    main { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px; }
+    h1 { color: #4a112f; font-size: 26px; margin-bottom: 6px; }
+    h2 { color: #4a112f; font-size: 18px; margin: 22px 0 8px; }
+    .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt { background: #fff; border: 1.5px solid #e7e5e4; border-radius: 999px; padding: 9px 18px; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+    .opt.sel { background: #4a112f; color: #f5c86b; border-color: #4a112f; }
+    #result-btn { width: 100%; background: #c9a24b; color: #4a112f; font-weight: 800; font-size: 16px; padding: 14px; border-radius: 12px; border: none; cursor: pointer; font-family: inherit; margin-top: 26px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+    .card { background: #fff; border: 1px solid #f0e6da; border-radius: 14px; overflow: hidden; }
+    .card img { width: 100%; height: 130px; object-fit: cover; display: block; }
+    .card .b { padding: 10px; }
+    .card .n { font-weight: 800; font-size: 12px; line-height: 1.6; }
+    .card .p { color: #4a112f; font-weight: 800; font-size: 13px; margin-top: 4px; }
+    .card a { display: block; text-align: center; background: #4a112f; color: #fff; font-weight: 800; font-size: 12px; padding: 8px; text-decoration: none; }
+    .wa { display: inline-block; background: #059669; color: #fff; font-weight: 800; padding: 12px 22px; border-radius: 12px; text-decoration: none; margin-top: 18px; }
+    footer { background: #4a112f; color: #d6d3d1; text-align: center; padding: 22px 16px; font-size: 13px; }
+    footer a { color: #c9a24b; text-decoration: none; font-weight: 700; margin: 0 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/">كرامة بيوتي</a>
+    <div class="tag">مستحضرات التجميل والعطور الأصلية</div>
+  </header>
+  <main>
+    <h1>اختبار سريع: روتينك المناسب ✨</h1>
+    <p style="color:#57534e;font-size:14px;">جاوبي على 3 أسئلة وهنقترح لك منتجات تناسب بشرتك وشعرك من متجرنا.</p>
+
+    <h2>1) نوع بشرتك؟</h2>
+    <div class="opts" id="q-skin">
+      <button class="opt" data-v="جافة">جافة</button>
+      <button class="opt" data-v="دهنية">دهنية</button>
+      <button class="opt" data-v="مختلطة">مختلطة</button>
+      <button class="opt" data-v="حساسة">حساسة</button>
+    </div>
+
+    <h2>2) أكتر حاجة مضايقاكي في بشرتك؟</h2>
+    <div class="opts" id="q-concern">
+      <button class="opt" data-v="جفاف">جفاف وشد</button>
+      <button class="opt" data-v="حبوب">حبوب ومسام</button>
+      <button class="opt" data-v="تصبغات">تصبغات وبقع</button>
+      <button class="opt" data-v="تجاعيد">خطوط وتجاعيد</button>
+    </div>
+
+    <h2>3) نوع شعرك؟</h2>
+    <div class="opts" id="q-hair">
+      <button class="opt" data-v="جاف">جاف وهايش</button>
+      <button class="opt" data-v="دهني">دهني</button>
+      <button class="opt" data-v="مصبوغ">مصبوغ / معالج</button>
+      <button class="opt" data-v="تساقط">بيتساقط</button>
+    </div>
+
+    <button id="result-btn" onclick="showResults()">شوفي اقتراحاتنا ليكي 💄</button>
+    <div id="results"></div>
+    <a class="wa" href="https://wa.me/201064199914" target="_blank" rel="noopener">محتاجة مساعدة في الاختيار؟ كلمنا واتساب</a>
+  </main>
+  <footer>
+    <a href="/">الرئيسية</a> · <a href="/about">من نحن</a> · <a href="/shipping">الشحن والاسترجاع</a> · <a href="/faq">الأسئلة الشائعة</a> · <a href="/privacy">سياسة الخصوصية</a>
+    <div style="margin-top:10px;">© 2026 كرامة بيوتي — جميع الحقوق محفوظة</div>
+  </footer>
+  <script>
+    var answers = {};
+    document.querySelectorAll(".opts").forEach(function (group) {
+      group.querySelectorAll(".opt").forEach(function (btn) {
+        btn.onclick = function () {
+          group.querySelectorAll(".opt").forEach(function (b) { b.classList.remove("sel"); });
+          btn.classList.add("sel");
+          answers[group.id] = btn.dataset.v;
+        };
+      });
+    });
+
+    function showResults() {
+      var box = document.getElementById("results");
+      var cats = [];
+      if (answers["q-skin"] || answers["q-concern"]) cats.push("عناية بالبشرة");
+      if (answers["q-hair"]) cats.push("عناية بالشعر");
+      if (!cats.length) cats = ["عناية بالبشرة", "عناية بالشعر"];
+      box.innerHTML = '<p style="margin-top:16px;font-weight:700;color:#78716c;">بنجهز لك الاقتراحات…</p>';
+      var cfg = window.KARAMA_CONFIG || {};
+      var headers = { apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + cfg.SUPABASE_ANON_KEY };
+      var url = cfg.SUPABASE_URL + "/rest/v1/products?select=sku,name,category,new_price,image_url&stock=gt.0&category=in.(" + cats.map(function (c) { return '"' + c + '"'; }).join(",") + ")&limit=60";
+      fetch(url, { headers: headers }).then(function (r) { return r.json(); }).then(function (rows) {
+        rows = rows.filter(function (p) { return p.image_url; }).slice(0, 8);
+        if (!rows.length) { box.innerHTML = '<p style="margin-top:16px;">كلمنا واتساب وهنساعدك تختاري الأنسب.</p>'; return; }
+        var html = '<h2>اقتراحاتنا ليكي 🌸</h2><div class="grid">';
+        rows.forEach(function (p) {
+          html += '<div class="card"><img src="' + p.image_url + '" alt="" loading="lazy"><div class="b"><div class="n"></div><div class="p">' + Number(p.new_price).toLocaleString("ar-EG") + ' ج.م</div></div><a href="/">شوفيه في المتجر</a></div>';
+        });
+        html += '</div>';
+        box.innerHTML = html;
+        var names = box.querySelectorAll(".card .n");
+        rows.forEach(function (p, i) { names[i].textContent = p.name; });
+      }).catch(function () {
+        box.innerHTML = '<p style="margin-top:16px;">حصلت مشكلة بسيطة، كلمنا واتساب وهنساعدك.</p>';
+      });
+    }
+  </script>
+</body>
+</html>

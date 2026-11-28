@@ -1,6 +1,6 @@
-// Karama storefront: load products from Supabase (v4 — 2026-11-28)
+// Karama storefront: load products from Supabase (v5 — 2026-11-28)
 // Adds: multi-image gallery in product modal, customer reviews (stars),
-// homepage sections (best sellers / new arrivals).
+// homepage sections, advanced filters, favorites, coupons.
 // Keeps the built-in catalog as fallback if the fetch fails.
 (function () {
   var cfg = window.KARAMA_CONFIG || {};
@@ -59,6 +59,19 @@
     };
   }
 
+  // ---------- Favorites ----------
+  var FAV_KEY = "karama_favs_v1";
+  function getFavs() { try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch (e) { return []; } }
+  function isFav(id) { return getFavs().indexOf(id) > -1; }
+  window.toggleFav = function (id, btn) {
+    var favs = getFavs();
+    var i = favs.indexOf(id);
+    if (i > -1) { favs.splice(i, 1); } else { favs.push(id); }
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) {}
+    if (btn) btn.textContent = i > -1 ? "♡" : "♥";
+    if (window.KARAMA_FILTERS && window.KARAMA_FILTERS.favsOnly) window.renderProducts();
+  };
+
   // Product card: same markup as the original, with a real photo when available,
   // plus a star-rating line when the product has customer reviews
   window.productCardHTML = function (p) {
@@ -73,6 +86,7 @@
       + '<div onclick="openProductModal(\'' + p.id + '\')" class="cursor-pointer relative h-44 bg-gradient-to-br ' + p.color + ' flex items-center justify-center border-b border-stone-100">'
       + (p.badge ? '<span class="absolute top-3 right-3 z-10 bg-brand-ink/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">' + p.badge + '</span>' : '')
       + (saving > 0 ? '<span class="absolute top-3 left-3 z-10 bg-white/90 text-rose-700 text-[11px] font-extrabold px-2 py-1 rounded-full border border-rose-100">خصم ' + saving + '%</span>' : '')
+      + '<button onclick="event.stopPropagation();toggleFav(\'' + p.id + '\',this)" title="المفضلة" class="absolute bottom-3 left-3 z-10 w-8 h-8 rounded-full bg-white/90 border border-stone-200 text-rose-600 text-base leading-none flex items-center justify-center">' + (isFav(p.id) ? "♥" : "♡") + '</button>'
       + visual
       + '</div>'
       + '<div class="p-4 flex-1 flex flex-col">'
@@ -298,6 +312,70 @@
     } catch (e) { /* sections never break the page */ }
   }
 
+  // ---------- Advanced filters ----------
+  window.KARAMA_FILTERS = { min: 0, max: 0, sort: "default", offersOnly: false, favsOnly: false };
+  window.renderProducts = function () {
+    var qEl = document.getElementById("search-input");
+    var q = qEl ? qEl.value.trim().toLowerCase() : "";
+    var f = window.KARAMA_FILTERS;
+    var favs = getFavs();
+    var filtered = PRODUCTS.filter(function (p) {
+      var matchCat = (typeof activeCategory === "undefined") || activeCategory === "الكل" || p.category === activeCategory;
+      var matchQ = !q || p.name.toLowerCase().includes(q) || (p.shortDesc || "").toLowerCase().includes(q) || (p.tags || []).some(function (t) { return String(t).toLowerCase().includes(q); });
+      var matchPrice = (!f.min || p.newPrice >= f.min) && (!f.max || p.newPrice <= f.max);
+      var matchOffers = !f.offersOnly || p.oldPrice > p.newPrice;
+      var matchFavs = !f.favsOnly || favs.indexOf(p.id) > -1;
+      return matchCat && matchQ && matchPrice && matchOffers && matchFavs;
+    });
+    if (f.sort === "price-asc") filtered.sort(function (a, b) { return a.newPrice - b.newPrice; });
+    if (f.sort === "price-desc") filtered.sort(function (a, b) { return b.newPrice - a.newPrice; });
+    if (f.sort === "discount") filtered.sort(function (a, b) {
+      var sa = a.oldPrice > a.newPrice ? (a.oldPrice - a.newPrice) / a.oldPrice : 0;
+      var sb = b.oldPrice > b.newPrice ? (b.oldPrice - b.newPrice) / b.oldPrice : 0;
+      return sb - sa;
+    });
+    var grid = document.getElementById("products-grid");
+    var empty = document.getElementById("empty-state");
+    if (!grid) return;
+    if (!filtered.length) { grid.innerHTML = ""; if (empty) empty.classList.remove("hidden"); }
+    else { if (empty) empty.classList.add("hidden"); grid.innerHTML = filtered.map(window.productCardHTML).join(""); }
+  };
+
+  function renderFilterBar() {
+    try {
+      if (document.getElementById("karama-filters")) return;
+      var tabs = document.getElementById("category-tabs");
+      if (!tabs) return;
+      var bar = document.createElement("div");
+      bar.id = "karama-filters";
+      bar.className = "flex flex-wrap items-center gap-2 mb-5 text-xs font-bold";
+      bar.innerHTML =
+        '<input id="flt-min" type="number" min="0" placeholder="السعر من" class="border border-stone-300 rounded-xl px-3 py-2 w-24 bg-white">'
+        + '<input id="flt-max" type="number" min="0" placeholder="السعر إلى" class="border border-stone-300 rounded-xl px-3 py-2 w-24 bg-white">'
+        + '<select id="flt-sort" class="border border-stone-300 rounded-xl px-3 py-2 bg-white">'
+        + '<option value="default">الترتيب: الافتراضي</option>'
+        + '<option value="price-asc">السعر: من الأقل</option>'
+        + '<option value="price-desc">السعر: من الأعلى</option>'
+        + '<option value="discount">الأعلى خصماً</option></select>'
+        + '<label class="flex items-center gap-1.5 bg-white border border-stone-300 rounded-xl px-3 py-2 cursor-pointer"><input id="flt-offers" type="checkbox"> العروض فقط</label>'
+        + '<label class="flex items-center gap-1.5 bg-white border border-stone-300 rounded-xl px-3 py-2 cursor-pointer"><input id="flt-favs" type="checkbox"> ♥ المفضلة</label>';
+      tabs.parentNode.insertBefore(bar, tabs.nextSibling);
+      function apply() {
+        window.KARAMA_FILTERS.min = Number(document.getElementById("flt-min").value) || 0;
+        window.KARAMA_FILTERS.max = Number(document.getElementById("flt-max").value) || 0;
+        window.KARAMA_FILTERS.sort = document.getElementById("flt-sort").value;
+        window.KARAMA_FILTERS.offersOnly = document.getElementById("flt-offers").checked;
+        window.KARAMA_FILTERS.favsOnly = document.getElementById("flt-favs").checked;
+        window.renderProducts();
+      }
+      ["flt-min", "flt-max", "flt-sort", "flt-offers", "flt-favs"].forEach(function (id) {
+        var el = document.getElementById(id);
+        el.addEventListener("change", apply);
+        el.addEventListener("input", apply);
+      });
+    } catch (e) { /* filters never break the page */ }
+  }
+
   // ---------- Data loading ----------
   function fetchPage(offset) {
     var url = cfg.SUPABASE_URL + "/rest/v1/products?select=sku,name,category,old_price,new_price,stock,badge,short_desc,image_url,is_bundle,tags,details,updated_at&stock=gt.0&order=name.asc&limit=1000&offset=" + offset;
@@ -341,6 +419,7 @@
           var rate = (typeof PREPAID_DISCOUNT_RATE !== "undefined") ? PREPAID_DISCOUNT_RATE : 0.05;
           var threshold = (typeof FREE_SHIPPING_THRESHOLD !== "undefined") ? FREE_SHIPPING_THRESHOLD : 1000;
           var discount = payment === "prepaid" ? Math.round(subtotal * rate) : 0;
+          try { if (typeof appliedCoupon !== "undefined" && appliedCoupon && typeof COUPONS !== "undefined" && COUPONS[appliedCoupon]) discount += Math.round(subtotal * COUPONS[appliedCoupon]); } catch (e) {}
           var shipping = subtotal >= threshold ? 0 : Number(govParts[1]);
           var order = {
             customer_name: document.getElementById("cust-name").value.trim(),
@@ -400,5 +479,6 @@
     renderProducts();
     renderCart();
     renderHomeSections();
+    renderFilterBar();
   }).catch(function (e) { console.warn("Supabase products load failed, keeping built-in catalog.", e); });
 })();

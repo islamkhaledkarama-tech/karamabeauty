@@ -226,6 +226,8 @@
         <a href="/shipping" class="hover:text-white">الشحن والاسترجاع</a>
         <a href="/faq" class="hover:text-white">الأسئلة الشائعة</a>
         <a href="/privacy" class="hover:text-white">سياسة الخصوصية</a>
+        <a href="/track" class="hover:text-white">تتبع الطلب</a>
+        <a href="/quiz" class="hover:text-white">اختبار البشرة</a>
       </nav>
         <p class="text-xs text-stone-400 leading-relaxed">
           متجرك الموثوق لمستحضرات العناية بالبشرة والمكياج والعطور الأصلية في مصر، مع استشارات ذكية وتوصيل سريع حتى باب المنزل.
@@ -363,10 +365,17 @@
             </label>
           </div>
 
+          <div class="flex gap-2">
+            <input id="coupon-code" type="text" placeholder="كود الخصم (إن وجد)" class="flex-1 border border-stone-300 rounded-xl px-3 py-2 text-sm" />
+            <button type="button" onclick="applyCoupon()" class="px-4 py-2 rounded-xl bg-brand-ink text-white text-xs font-bold shrink-0">تفعيل</button>
+          </div>
+          <p id="coupon-msg" class="text-[11px] font-bold hidden"></p>
+
           <!-- ملخص الحساب -->
           <div class="bg-stone-50 rounded-xl p-3 text-xs space-y-1.5 border border-stone-200">
             <div class="flex justify-between"><span>المجموع الفرعي:</span><strong id="sum-subtotal">0 ج.م</strong></div>
             <div id="sum-discount-row" class="hidden flex justify-between text-emerald-700"><span>خصم الدفع الإلكتروني (5%):</span><strong id="sum-discount">0 ج.م</strong></div>
+            <div id="sum-coupon-row" class="hidden flex justify-between text-emerald-700"><span id="sum-coupon-label">خصم الكوبون:</span><strong id="sum-coupon">0 ج.م</strong></div>
             <div class="flex justify-between"><span>مصاريف الشحن:</span><strong id="sum-shipping">0 ج.م</strong></div>
             <div class="flex justify-between text-sm font-extrabold border-t border-stone-200 pt-2">
               <span>الإجمالي المطلوب:</span><span id="sum-total" class="text-brand-goldDark">0 ج.م</span>
@@ -391,6 +400,23 @@
     const STORE_WHATSAPP = "201064199914";
     const FREE_SHIPPING_THRESHOLD = 1000;
     const PREPAID_DISCOUNT_RATE = 0.05;
+    const COUPONS = { "KARAMA10": 0.10, "WELCOME15": 0.15 };
+    let appliedCoupon = null;
+    function applyCoupon() {
+      const code = document.getElementById("coupon-code").value.trim().toUpperCase();
+      const msgEl = document.getElementById("coupon-msg");
+      msgEl.classList.remove("hidden");
+      if (COUPONS[code]) {
+        appliedCoupon = code;
+        msgEl.style.color = "#047857";
+        msgEl.textContent = "✅ تم تفعيل كود " + code + " — خصم " + Math.round(COUPONS[code] * 100) + "%";
+      } else {
+        appliedCoupon = null;
+        msgEl.style.color = "#be123c";
+        msgEl.textContent = "الكود ده مش صحيح، اتأكد منه وحاول تاني.";
+      }
+      renderCart();
+    }
 
     // =========================================================================
     // كتالوج المنتجات (متوافق مع عمود New Price ويمكن ربطه لاحقاً بـ Supabase)
@@ -858,9 +884,15 @@
       const govVal = document.getElementById("cust-gov").value.split("|");
       const baseShipping = Number(govVal[1] || 60);
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : baseShipping;
-      const total = subtotal - discount + shipping;
+      const couponDiscount = appliedCoupon ? Math.round(subtotal * COUPONS[appliedCoupon]) : 0;
+      const total = subtotal - discount - couponDiscount + shipping;
 
       document.getElementById("sum-subtotal").textContent = formatEGP(subtotal);
+      document.getElementById("sum-coupon-row").classList.toggle("hidden", couponDiscount === 0);
+      if (couponDiscount > 0) {
+        document.getElementById("sum-coupon-label").textContent = "خصم الكوبون (" + appliedCoupon + "):";
+        document.getElementById("sum-coupon").textContent = "- " + formatEGP(couponDiscount);
+      }
       document.getElementById("sum-discount-row").classList.toggle("hidden", discount === 0);
       document.getElementById("sum-discount").textContent = "- " + formatEGP(discount);
       document.getElementById("sum-shipping").textContent = shipping === 0 ? "مجاني 🎉" : formatEGP(shipping);
@@ -897,7 +929,8 @@
 
       const discount = payment === "prepaid" ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : baseShipping;
-      const total = subtotal - discount + shipping;
+      const couponDiscount = appliedCoupon ? Math.round(subtotal * COUPONS[appliedCoupon]) : 0;
+      const total = subtotal - discount - couponDiscount + shipping;
 
       const msg = [
         "🛍️ *طلب جديد — متجر كرامة بيوتي*",
@@ -913,6 +946,7 @@
         "----------------------------",
         `المجموع الفرعي: ${subtotal} ج.م`,
         discount > 0 ? `خصم الدفع الإلكتروني: -${discount} ج.م` : null,
+        couponDiscount > 0 ? `خصم الكوبون (${appliedCoupon}): -${couponDiscount} ج.م` : null,
         `الشحن: ${shipping === 0 ? "مجاني" : shipping + " ج.م"}`,
         `*الإجمالي النهائي: ${total} ج.م*`
       ].filter(Boolean).join("\n");

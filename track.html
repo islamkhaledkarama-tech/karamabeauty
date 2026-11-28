@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تتبع الطلب | كرامة بيوتي</title>
+  <meta name="theme-color" content="#4a112f">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Cairo', sans-serif; background: #FAF7F2; color: #1C1917; margin: 0; line-height: 2; }
+    header { background: #4a112f; color: #fff; padding: 18px; text-align: center; }
+    header a { color: #fff; text-decoration: none; font-weight: 800; font-size: 22px; }
+    header .tag { color: #c9a24b; font-size: 13px; font-weight: 700; }
+    main { max-width: 640px; margin: 0 auto; padding: 28px 18px 60px; }
+    h1 { color: #4a112f; font-size: 26px; margin-bottom: 6px; }
+    p, li { font-size: 15px; color: #44403c; }
+    .card { background: #fff; border: 1px solid #f0e6da; border-top: 4px solid #c9a24b; border-radius: 16px; padding: 20px; margin-top: 16px; }
+    input { width: 100%; box-sizing: border-box; border: 1px solid #d6d3d1; border-radius: 12px; padding: 12px; font-size: 15px; font-family: inherit; margin-bottom: 10px; }
+    button { width: 100%; background: #4a112f; color: #fff; font-weight: 800; font-size: 15px; padding: 13px; border-radius: 12px; border: none; cursor: pointer; font-family: inherit; }
+    .wa { display: inline-block; background: #059669; color: #fff; font-weight: 800; padding: 12px 22px; border-radius: 12px; text-decoration: none; margin-top: 18px; }
+    footer { background: #4a112f; color: #d6d3d1; text-align: center; padding: 22px 16px; font-size: 13px; }
+    footer a { color: #c9a24b; text-decoration: none; font-weight: 700; margin: 0 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/">كرامة بيوتي</a>
+    <div class="tag">مستحضرات التجميل والعطور الأصلية</div>
+  </header>
+  <main>
+    <h1>تتبع طلبك 🚚</h1>
+    <p>بعد تأكيد طلبك بنبعتلك <strong>رقم التتبع</strong> على واتساب. اكتبه هنا عشان تشوف حالة الشحنة لحظة بلحظة:</p>
+    <div class="card">
+      <input id="track-num" type="text" placeholder="رقم التتبع (مثال: 123456789)" />
+      <button onclick="trackOrder()">تتبع الشحنة</button>
+      <p id="track-err" style="color:#be123c;font-size:13px;font-weight:700;display:none;">اكتب رقم التتبع الأول.</p>
+    </div>
+    <p style="margin-top:18px;">مش معاك رقم التتبع؟ كلمنا واتساب برقم موبايلك وهنقولك حالة طلبك فوراً.</p>
+    <a class="wa" href="https://wa.me/201064199914" target="_blank" rel="noopener">استفسر عن طلبك عبر واتساب</a>
+  </main>
+  <footer>
+    <a href="/">الرئيسية</a> · <a href="/about">من نحن</a> · <a href="/shipping">الشحن والاسترجاع</a> · <a href="/faq">الأسئلة الشائعة</a> · <a href="/privacy">سياسة الخصوصية</a>
+    <div style="margin-top:10px;">© 2026 كرامة بيوتي — جميع الحقوق محفوظة</div>
+  </footer>
+  <script>
+    function trackOrder() {
+      var n = document.getElementById("track-num").value.trim();
+      var err = document.getElementById("track-err");
+      if (!n) { err.style.display = "block"; return; }
+      err.style.display = "none";
+      window.open("https://bosta.co/tracking-shipments?track=" + encodeURIComponent(n), "_blank");
+    }
+  </script>
+</body>
+</html>
