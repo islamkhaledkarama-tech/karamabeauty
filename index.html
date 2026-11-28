@@ -79,6 +79,15 @@
       #products-grid article .p-4 { padding: 10px; }
       .karama-card-title { font-size: 13px; }
     }
+    /* ===== تجاوب كامل: موبايل (أندرويد/آيفون) + كمبيوتر ===== */
+    html, body { overflow-x: hidden; }
+    img { max-width: 100%; }
+    @media (max-width: 640px) {
+      #category-tabs button { min-height: 40px; }
+      #products-grid article button, #bundles-grid article button { min-height: 38px; }
+      .karama-whatsapp-float { padding: 10px 14px; font-size: 14px; }
+      #product-modal > div { padding: 18px; }
+    }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-brand-gold selection:text-white">
