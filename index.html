@@ -365,7 +365,7 @@
             </label>
             <label class="flex items-center gap-2 cursor-pointer text-emerald-800 font-bold">
               <input type="radio" name="payment" value="card" onchange="renderCart()" />
-              <span>الدفع بالكارت 💳 (خصم 5% فوري)</span>
+              <span>الدفع بالكارت 💳</span>
             </label>
           </div>
 
@@ -884,7 +884,7 @@
       updateShippingBar(subtotal);
 
       const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value || "cod";
-      const discount = (paymentMethod === "prepaid" || paymentMethod === "card") ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
+      const discount = paymentMethod === "prepaid" ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
       const govVal = document.getElementById("cust-gov").value.split("|");
       const baseShipping = Number(govVal[1] || 60);
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : baseShipping;
@@ -931,7 +931,7 @@
         return `- ${p.name} (الكمية: ${entry.qty}) = ${p.newPrice * entry.qty} ج.م`;
       });
 
-      const discount = (payment === "prepaid" || payment === "card") ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
+      const discount = payment === "prepaid" ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : baseShipping;
       const couponDiscount = appliedCoupon ? Math.round(subtotal * COUPONS[appliedCoupon]) : 0;
       const total = subtotal - discount - couponDiscount + shipping;
@@ -943,7 +943,7 @@
         `📱 الهاتف: ${phone}`,
         `📍 المحافظة: ${govName}`,
         `🏠 العنوان: ${address}`,
-        `💳 الدفع: ${payment === "card" ? "بالكارت (خصم 5%)" : payment === "prepaid" ? "إنستاباي / محفظة إلكترونية (خصم 5%)" : "الدفع عند الاستلام"}`,
+        `💳 الدفع: ${payment === "card" ? "بالكارت" : payment === "prepaid" ? "إنستاباي / محفظة إلكترونية (خصم 5%)" : "الدفع عند الاستلام"}`,
         "----------------------------",
         "*المنتجات:*",
         ...lines,
