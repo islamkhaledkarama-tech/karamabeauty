@@ -91,9 +91,9 @@
       + '</div>'
       + '<div class="p-4 flex-1 flex flex-col">'
       + '<span class="text-[11px] font-bold text-brand-gold mb-1">' + p.category + '</span>'
-      + '<h4 onclick="openProductModal(\'' + p.id + '\')" class="cursor-pointer font-extrabold text-sm sm:text-base leading-snug mb-1.5 hover:text-brand-gold transition">' + p.name + '</h4>'
+      + '<h4 onclick="openProductModal(\'' + p.id + '\')" class="karama-card-title cursor-pointer font-extrabold text-sm sm:text-base leading-snug mb-1.5 hover:text-brand-gold transition">' + p.name + '</h4>'
       + ratingLine
-      + '<p class="text-xs text-brand-muted leading-relaxed mb-3 flex-1">' + p.shortDesc + '</p>'
+      + '<p class="karama-card-desc text-xs text-brand-muted leading-relaxed mb-3 flex-1">' + p.shortDesc + '</p>'
       + '<div class="flex items-center justify-between gap-2 pt-3 border-t border-stone-100">'
       + '<div><span class="font-extrabold text-base text-brand-ink">' + formatEGP(p.newPrice) + '</span>'
       + (p.oldPrice > p.newPrice ? '<span class="block text-[11px] text-stone-400 line-through">' + formatEGP(p.oldPrice) + '</span>' : '')
@@ -287,8 +287,8 @@
       return '<div style="min-width:240px;max-width:240px;flex:none;">' + window.productCardHTML(p) + '</div>';
     }).join("");
     return '<section class="max-w-6xl mx-auto px-4 pt-8">'
-      + '<h3 class="text-2xl font-extrabold mb-4" style="color:#4a112f;">' + title + '</h3>'
-      + '<div class="flex gap-4 overflow-x-auto no-scrollbar pb-2">' + cards + '</div></section>';
+      + '<h3 class="karama-section-title text-2xl font-extrabold mb-4" style="color:#4a112f;">' + title + '</h3>'
+      + '<div class="karama-hscroll flex gap-4 overflow-x-auto no-scrollbar pb-2">' + cards + '</div></section>';
   }
 
   function renderHomeSections() {
@@ -336,6 +336,8 @@
     });
     var grid = document.getElementById("products-grid");
     var empty = document.getElementById("empty-state");
+    var countEl = document.getElementById("catalog-count");
+    if (countEl) countEl.textContent = filtered.length.toLocaleString("ar-EG") + " منتج";
     if (!grid) return;
     if (!filtered.length) { grid.innerHTML = ""; if (empty) empty.classList.remove("hidden"); }
     else { if (empty) empty.classList.add("hidden"); grid.innerHTML = filtered.map(window.productCardHTML).join(""); }
@@ -833,8 +835,8 @@
         return '<div style="min-width:240px;max-width:240px;flex:none;">' + window.productCardHTML(p) + '</div>';
       }).join("");
       var html = '<section class="max-w-6xl mx-auto px-4 pt-8">'
-        + '<h3 class="text-2xl font-extrabold mb-4" style="color:#4a112f;">👀 شاهدتها مؤخراً</h3>'
-        + '<div class="flex gap-4 overflow-x-auto no-scrollbar pb-2">' + cards + '</div></section>';
+        + '<h3 class="karama-section-title text-2xl font-extrabold mb-4" style="color:#4a112f;">👀 شاهدتها مؤخراً</h3>'
+        + '<div class="karama-hscroll flex gap-4 overflow-x-auto no-scrollbar pb-2">' + cards + '</div></section>';
       if (wrap) { wrap.innerHTML = html; return; }
       var catalog = document.getElementById("catalog");
       if (!catalog) return;
