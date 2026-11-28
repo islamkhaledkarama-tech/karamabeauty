@@ -56,7 +56,7 @@
   <div class="karama-promo-bar text-xs sm:text-sm py-2 px-4 text-center font-semibold">
     <span>شحن مجاني للطلبات فوق <strong>1000 ج.م</strong> 🚚</span>
     <span class="mx-2">|</span>
-    <span>خصم <strong>5%</strong> عند الدفع المسبق</span>
+    <span>خصم <strong>5%</strong> عند الدفع كاش</span>
   </div>
 
   <!-- الهيدر -->
@@ -238,7 +238,7 @@
         <ul class="space-y-1.5 text-xs text-stone-400">
           <li>• معاينة الشحنة قبل الاستلام</li>
           <li>• استبدال واسترجاع خلال 14 يوماً بحالة المصنع</li>
-          <li>• دفع عند الاستلام أو إلكترونياً بخصم 5%</li>
+          <li>• خصم 5% عند الدفع كاش عند الاستلام</li>
         </ul>
       </div>
       <div>
@@ -357,11 +357,11 @@
             <p class="font-bold text-brand-ink">طريقة الدفع:</p>
             <label class="flex items-center gap-2 cursor-pointer">
               <input type="radio" name="payment" value="cod" checked onchange="renderCart()" />
-              <span>الدفع عند الاستلام (كاش)</span>
+              <span>الدفع عند الاستلام (كاش) — وفر 5% خصم فوري</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer text-emerald-800 font-bold">
               <input type="radio" name="payment" value="prepaid" onchange="renderCart()" />
-              <span>إنستاباي / محفظة إلكترونية (وفر 5% خصم فوري)</span>
+              <span>إنستاباي / محفظة إلكترونية</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer text-emerald-800 font-bold">
               <input type="radio" name="payment" value="card" onchange="renderCart()" />
@@ -378,7 +378,7 @@
           <!-- ملخص الحساب -->
           <div class="bg-stone-50 rounded-xl p-3 text-xs space-y-1.5 border border-stone-200">
             <div class="flex justify-between"><span>المجموع الفرعي:</span><strong id="sum-subtotal">0 ج.م</strong></div>
-            <div id="sum-discount-row" class="hidden flex justify-between text-emerald-700"><span>خصم الدفع الإلكتروني (5%):</span><strong id="sum-discount">0 ج.م</strong></div>
+            <div id="sum-discount-row" class="hidden flex justify-between text-emerald-700"><span>خصم الدفع كاش (5%):</span><strong id="sum-discount">0 ج.م</strong></div>
             <div id="sum-coupon-row" class="hidden flex justify-between text-emerald-700"><span id="sum-coupon-label">خصم الكوبون:</span><strong id="sum-coupon">0 ج.م</strong></div>
             <div class="flex justify-between"><span>مصاريف الشحن:</span><strong id="sum-shipping">0 ج.م</strong></div>
             <div class="flex justify-between text-sm font-extrabold border-t border-stone-200 pt-2">
@@ -884,7 +884,7 @@
       updateShippingBar(subtotal);
 
       const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value || "cod";
-      const discount = paymentMethod === "prepaid" ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
+      const discount = paymentMethod === "cod" ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
       const govVal = document.getElementById("cust-gov").value.split("|");
       const baseShipping = Number(govVal[1] || 60);
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : baseShipping;
@@ -931,7 +931,7 @@
         return `- ${p.name} (الكمية: ${entry.qty}) = ${p.newPrice * entry.qty} ج.م`;
       });
 
-      const discount = payment === "prepaid" ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
+      const discount = payment === "cod" ? Math.round(subtotal * PREPAID_DISCOUNT_RATE) : 0;
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : baseShipping;
       const couponDiscount = appliedCoupon ? Math.round(subtotal * COUPONS[appliedCoupon]) : 0;
       const total = subtotal - discount - couponDiscount + shipping;
@@ -943,7 +943,7 @@
         `📱 الهاتف: ${phone}`,
         `📍 المحافظة: ${govName}`,
         `🏠 العنوان: ${address}`,
-        `💳 الدفع: ${payment === "card" ? "بالكارت" : payment === "prepaid" ? "إنستاباي / محفظة إلكترونية (خصم 5%)" : "الدفع عند الاستلام"}`,
+        `💳 الدفع: ${payment === "card" ? "بالكارت" : payment === "prepaid" ? "إنستاباي / محفظة إلكترونية" : "الدفع عند الاستلام (خصم 5%)"}`,
         "----------------------------",
         "*المنتجات:*",
         ...lines,

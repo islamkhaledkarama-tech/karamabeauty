@@ -468,7 +468,7 @@
           });
           var rate = (typeof PREPAID_DISCOUNT_RATE !== "undefined") ? PREPAID_DISCOUNT_RATE : 0.05;
           var threshold = (typeof FREE_SHIPPING_THRESHOLD !== "undefined") ? FREE_SHIPPING_THRESHOLD : 1000;
-          var discount = payment === "prepaid" ? Math.round(subtotal * rate) : 0;
+          var discount = payment === "cod" ? Math.round(subtotal * rate) : 0;
           try { if (typeof appliedCoupon !== "undefined" && appliedCoupon && typeof COUPONS !== "undefined" && COUPONS[appliedCoupon]) discount += Math.round(subtotal * COUPONS[appliedCoupon]); } catch (e) {}
           var shipping = subtotal >= threshold ? 0 : Number(govParts[1]);
           var order = {
