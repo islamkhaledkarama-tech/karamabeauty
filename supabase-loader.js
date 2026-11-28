@@ -405,6 +405,56 @@
   var _submitWhatsAppOrder = window.submitWhatsAppOrder;
   if (typeof _submitWhatsAppOrder === "function") {
     window.submitWhatsAppOrder = function (e) {
+      var _payEl = document.querySelector('input[name="payment"]:checked');
+      if (_payEl && _payEl.value === "card" && cart && cart.length) {
+        e.preventDefault();
+        var govParts2 = document.getElementById("cust-gov").value.split("|");
+        var subtotal2 = 0;
+        var items2 = cart.map(function (entry) {
+          var p = PRODUCTS.find(function (x) { return x.id === entry.id; });
+          var price = p ? p.newPrice : 0;
+          subtotal2 += price * entry.qty;
+          return { sku: entry.id, name: p ? p.name : entry.id, qty: entry.qty, price: price, line_total: price * entry.qty };
+        });
+        var rate2 = (typeof PREPAID_DISCOUNT_RATE !== "undefined") ? PREPAID_DISCOUNT_RATE : 0.05;
+        var threshold2 = (typeof FREE_SHIPPING_THRESHOLD !== "undefined") ? FREE_SHIPPING_THRESHOLD : 1000;
+        var discount2 = Math.round(subtotal2 * rate2);
+        try { if (typeof appliedCoupon !== "undefined" && appliedCoupon && typeof COUPONS !== "undefined" && COUPONS[appliedCoupon]) discount2 += Math.round(subtotal2 * COUPONS[appliedCoupon]); } catch (err2) {}
+        var shipping2 = subtotal2 >= threshold2 ? 0 : Number(govParts2[1]);
+        var total2 = subtotal2 - discount2 + shipping2;
+        var order2 = {
+          customer_name: document.getElementById("cust-name").value.trim(),
+          customer_phone: document.getElementById("cust-phone").value.trim(),
+          governorate: govParts2[0],
+          address: document.getElementById("cust-address").value.trim(),
+          payment_method: "الدفع بالكارت (Paymob)",
+          items: items2,
+          subtotal: subtotal2,
+          discount: discount2,
+          shipping: shipping2,
+          total: total2
+        };
+        fetch(cfg.SUPABASE_URL + "/rest/v1/orders", {
+          method: "POST",
+          headers: Object.assign({ "Content-Type": "application/json", Prefer: "return=representation" }, HEADERS),
+          body: JSON.stringify(order2)
+        }).then(function (r) { return r.json(); }).then(function (rows) {
+          var oid = rows && rows[0] && rows[0].id;
+          if (!oid) throw new Error("order save failed");
+          return fetch(cfg.SUPABASE_URL + "/functions/v1/paymob-create-payment", {
+            method: "POST",
+            headers: Object.assign({ "Content-Type": "application/json" }, HEADERS),
+            body: JSON.stringify({ amount: total2, order_id: oid, customer_name: order2.customer_name, customer_phone: order2.customer_phone })
+          });
+        }).then(function (r) { return r.json(); }).then(function (res) {
+          if (res && res.iframe_url) { window.location.href = res.iframe_url; }
+          else { throw new Error("no iframe"); }
+        }).catch(function () {
+          alert("الدفع بالكارت غير متاح حالياً، هنكمل طلبك عبر واتساب.");
+          _submitWhatsAppOrder(e);
+        });
+        return;
+      }
       try {
         if (cart && cart.length) {
           var govParts = document.getElementById("cust-gov").value.split("|");
