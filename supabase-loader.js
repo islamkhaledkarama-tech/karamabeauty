@@ -1366,3 +1366,143 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
+// ===== Karama v14 additions (2026-11-29): shipment tracking modal, favorites modal, offers toggle =====
+(function () {
+  "use strict";
+  var GOLD = "#d4af37", GOLD_D = "#aa820a", ROSE = "#9e4770", ROSE_L = "#c86d94", CREAM = "#faf8f5", INK = "#1c1917", PLUM = "#3d2333";
+  var FAV_KEY = "karama_favs_v1";
+
+  function favIds() { try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch (e) { return []; } }
+  function byId(id) { try { return PRODUCTS.find(function (p) { return p.id === id; }); } catch (e) { return null; } }
+  function fmt(n) { try { return formatEGP(n); } catch (e) { return n + " ج.م"; } }
+  function scrollToCatalog() { var c = document.getElementById("catalog"); if (c) c.scrollIntoView({ behavior: "smooth" }); }
+
+  function makeModal(id, title, bodyHTML) {
+    var ov = document.createElement("div");
+    ov.id = id;
+    ov.style.cssText = "display:none;position:fixed;inset:0;background:rgba(28,25,23,.55);z-index:80;align-items:center;justify-content:center;padding:16px";
+    ov.innerHTML = '<div style="background:#fff;border-radius:22px;border:1px solid rgba(212,175,55,.5);max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:22px;box-shadow:0 30px 70px rgba(42,27,36,.35)">'
+      + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">'
+      + '<h3 style="font-size:19px;font-weight:800;color:' + PLUM + ';margin:0">' + title + '</h3>'
+      + '<button data-close style="background:' + CREAM + ';border:1px solid rgba(212,175,55,.5);width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;color:' + PLUM + '">✕</button></div>'
+      + bodyHTML + '</div>';
+    ov.addEventListener("click", function (e) { if (e.target === ov) ov.style.display = "none"; });
+    ov.querySelector("[data-close]").addEventListener("click", function () { ov.style.display = "none"; });
+    document.body.appendChild(ov);
+    return ov;
+  }
+  function openModal(ov) { ov.style.display = "flex"; }
+
+  // ---------- Tracking modal ----------
+  function setupTracking() {
+    var ov = makeModal("karama-track-modal", "🚚 تتبع شحنتك",
+      '<p style="font-size:13px;color:#6b625b;line-height:1.9;margin:0 0 12px">اكتب رقم التتبع اللي وصلك على واتساب بعد تأكيد طلبك، وهنفتحلك حالة الشحنة لحظة بلحظة:</p>'
+      + '<input id="karama-track-input" type="text" placeholder="رقم التتبع (مثال: 123456789)" style="width:100%;box-sizing:border-box;border:1px solid rgba(212,175,55,.6);border-radius:14px;padding:12px;font-size:15px;font-family:inherit;margin-bottom:10px">'
+      + '<p id="karama-track-err" style="display:none;color:#be123c;font-size:13px;font-weight:700;margin:0 0 10px">اكتب رقم التتبع الأول.</p>'
+      + '<button id="karama-track-go" style="width:100%;background:linear-gradient(135deg,#d4af37,#aa820a);color:#1c1917;font-weight:800;font-size:15px;padding:13px;border-radius:999px;border:none;cursor:pointer;font-family:inherit">تتبع الشحنة</button>'
+      + '<p style="font-size:13px;color:#6b625b;margin:14px 0 8px">مش معاك رقم التتبع؟ كلمنا واتساب برقم موبايلك وهنقولك حالة طلبك فوراً.</p>'
+      + '<a href="https://wa.me/201064199914" target="_blank" rel="noopener" style="display:inline-block;background:#25D366;color:#fff;font-weight:800;padding:10px 20px;border-radius:999px;text-decoration:none;font-size:14px">استفسر عبر واتساب</a>');
+    ov.querySelector("#karama-track-go").addEventListener("click", function () {
+      var n = ov.querySelector("#karama-track-input").value.trim();
+      var err = ov.querySelector("#karama-track-err");
+      if (!n) { err.style.display = "block"; return; }
+      err.style.display = "none";
+      window.open("https://bosta.co/tracking-shipments?track=" + encodeURIComponent(n), "_blank");
+    });
+    return ov;
+  }
+
+  // ---------- Favorites modal ----------
+  function renderFavs(ov) {
+    var box = ov.querySelector("#karama-favs-list");
+    var ids = favIds();
+    var items = ids.map(byId).filter(Boolean);
+    if (!items.length) {
+      box.innerHTML = '<p style="font-size:14px;color:#6b625b;text-align:center;padding:24px 0;margin:0">لسه مفيش منتجات في المفضلة — دوس على ♡ في أي منتج عشان يتحفظ هنا.</p>';
+      return;
+    }
+    box.innerHTML = items.map(function (p) {
+      var img = p.image ? '<img src="' + p.image + '" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;flex:none">' : '<div style="width:56px;height:56px;border-radius:12px;background:' + CREAM + ';flex:none"></div>';
+      return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0e6da">'
+        + img
+        + '<div style="flex:1;min-width:0"><p style="font-size:13px;font-weight:700;color:' + INK + ';margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + p.name + '</p>'
+        + '<p style="font-size:13px;font-weight:800;color:' + ROSE + ';margin:2px 0 0">' + fmt(p.newPrice) + '</p></div>'
+        + '<button data-add="' + p.id + '" style="background:linear-gradient(135deg,#d4af37,#aa820a);color:#1c1917;font-size:12px;font-weight:800;padding:8px 14px;border-radius:999px;border:none;cursor:pointer;flex:none">أضف للسلة</button>'
+        + '<button data-unfav="' + p.id + '" title="إزالة من المفضلة" style="background:#fff;border:1px solid rgba(158,71,112,.4);color:' + ROSE + ';width:32px;height:32px;border-radius:50%;cursor:pointer;flex:none">♥</button>'
+        + '</div>';
+    }).join("");
+    box.querySelectorAll("[data-add]").forEach(function (b) {
+      b.addEventListener("click", function () { if (typeof window.addToCart === "function") window.addToCart(b.getAttribute("data-add")); });
+    });
+    box.querySelectorAll("[data-unfav]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (typeof window.toggleFav === "function") window.toggleFav(b.getAttribute("data-unfav"), null);
+        renderFavs(ov); updateFavBadge();
+      });
+    });
+  }
+  function setupFavorites() {
+    var ov = makeModal("karama-favs-modal", "❤️ قائمة المفضلة", '<div id="karama-favs-list"></div>');
+    return ov;
+  }
+  function updateFavBadge() {
+    var b = document.getElementById("karama-fav-count");
+    if (b) b.textContent = favIds().length;
+  }
+
+  // ---------- Header buttons ----------
+  function headerBtn(label, bg) {
+    var b = document.createElement("button");
+    b.style.cssText = "background:" + bg + ";color:#fff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;border:none;cursor:pointer;white-space:nowrap";
+    b.innerHTML = label;
+    return b;
+  }
+  function init() {
+    try {
+      if (document.getElementById("karama-track-btn")) return;
+      var header = document.querySelector("header");
+      if (!header) return;
+      var actions = header.querySelector(".flex.items-center.gap-2");
+      if (!actions) return;
+      var cartBtn = document.getElementById("cart-badge");
+      cartBtn = cartBtn ? cartBtn.closest("button") : null;
+
+      var trackOv = setupTracking();
+      var favsOv = setupFavorites();
+
+      var trackBtn = headerBtn("🚚 تتبع شحنتك", "linear-gradient(135deg,#3d2333,#2a1b24)");
+      trackBtn.id = "karama-track-btn";
+      trackBtn.addEventListener("click", function () { openModal(trackOv); });
+
+      var favBtn = headerBtn('♥ المفضلة <span id="karama-fav-count" style="background:#fff;color:' + ROSE + ';border-radius:999px;padding:0 7px;font-size:12px">0</span>', "linear-gradient(135deg,#9e4770,#c86d94)");
+      favBtn.id = "karama-fav-btn";
+      favBtn.addEventListener("click", function () { renderFavs(favsOv); openModal(favsOv); });
+
+      var offersBtn = headerBtn("العروض %", "linear-gradient(135deg,#d4af37,#aa820a)");
+      offersBtn.id = "karama-offers-btn";
+      offersBtn.style.color = "#1c1917";
+      offersBtn.addEventListener("click", function () {
+        var cb = document.getElementById("flt-offers");
+        if (cb) {
+          cb.checked = !cb.checked;
+          cb.dispatchEvent(new Event("change", { bubbles: true }));
+          offersBtn.style.outline = cb.checked ? "3px solid " + ROSE : "none";
+        }
+        scrollToCatalog();
+      });
+
+      [trackBtn, favBtn, offersBtn].forEach(function (b) {
+        if (cartBtn) actions.insertBefore(b, cartBtn);
+        else actions.appendChild(b);
+      });
+      updateFavBadge();
+      if (typeof window.toggleFav === "function" && !window.toggleFav.__karamaWrapped) {
+        var orig = window.toggleFav;
+        window.toggleFav = function (id, btn) { var r = orig.apply(this, arguments); updateFavBadge(); return r; };
+        window.toggleFav.__karamaWrapped = true;
+      }
+    } catch (e) { /* never break the page */ }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
