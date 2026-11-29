@@ -45,6 +45,7 @@
       isBundle: !!r.is_bundle || /bundle|kit|trio|routine|gift set/i.test(name),
       oldPrice: Number(r.old_price) || 0,
       newPrice: Number(r.new_price) || 0,
+      stock: Number(r.stock) || 0,
       badge: r.badge || "",
       tags: Array.isArray(r.tags) ? r.tags : [],
       shortDesc: r.short_desc || "",
@@ -1646,4 +1647,317 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
+})();
+// ===== Karama Beauty v16 module (2026-11-29) =====
+// Luxury redesign additions: stock indicator on cards, visual category cards,
+// instant search suggestions, floating beauty advisor chat, mobile bottom nav.
+// Appended as its own IIFE; uses globals from index.html + earlier loader modules.
+(function () {
+  "use strict";
+  var WA = "https://wa.me/201064199914";
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function egp(n) {
+    try { return window.formatEGP(n); } catch (e) { return Number(n).toLocaleString("ar-EG") + " ج.م"; }
+  }
+  function prods() { return (typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS)) ? PRODUCTS : []; }
+  function byId(id) { return prods().find(function (p) { return p.id === id; }); }
+
+  // ---------- 1) Stock indicator on product cards ----------
+  function stockPill(p) {
+    var s = Number(p.stock) || 0;
+    if (s <= 0) return '<span class="karama-stock-pill karama-stock-out">نفدت الكمية</span>';
+    if (s <= 3) return '<span class="karama-stock-pill karama-stock-low">آخر قطع متبقية</span>';
+    return '<span class="karama-stock-pill karama-stock-ok">متوفر</span>';
+  }
+  function wrapCard() {
+    if (typeof window.productCardHTML !== "function" || window.productCardHTML._v16) return;
+    var orig = window.productCardHTML;
+    var wrapped = function (p) {
+      var html = orig(p);
+      var anchor = '<div class="flex items-center justify-between gap-2 pt-3 border-t border-stone-100">';
+      if (html.indexOf(anchor) > -1) {
+        html = html.replace(anchor, '<div>' + stockPill(p) + '</div>' + anchor);
+      }
+      return html;
+    };
+    wrapped._v16 = true;
+    window.productCardHTML = wrapped;
+  }
+
+  // ---------- 2) Visual category cards ----------
+  var CAT_CARDS = [
+    { label: "مستحضرات التجميل", db: "مكياج", sub: "فاونديشن، روج، ماسكارا وأكثر" },
+    { label: "العناية بالبشرة", db: "عناية بالبشرة", sub: "سيرومات، مرطبات وواقي شمس" },
+    { label: "العناية الشخصية", db: "عناية بالجسم والاستحمام", sub: "عناية يومية بالجسم والاستحمام" },
+    { label: "العطور", db: "عطور وبخاخات الجسم", sub: "عطور أصلية وبخاخات جسم" }
+  ];
+  window.karamaFilterCategory = function (dbCat) {
+    try {
+      var list = prods().filter(function (p) { return p.category === dbCat; });
+      var grid = document.getElementById("products-grid");
+      var empty = document.getElementById("empty-state");
+      var countEl = document.getElementById("catalog-count");
+      if (!grid) return;
+      if (countEl) countEl.textContent = list.length.toLocaleString("ar-EG") + " منتج";
+      if (!list.length) { grid.innerHTML = ""; if (empty) empty.classList.remove("hidden"); }
+      else { if (empty) empty.classList.add("hidden"); grid.innerHTML = list.map(window.productCardHTML).join(""); }
+      var cat = document.getElementById("catalog");
+      if (cat) cat.scrollIntoView({ behavior: "smooth" });
+    } catch (e) {}
+  };
+  function renderCategoryCards() {
+    try {
+      if (document.getElementById("karama-cat-cards")) return;
+      var bundles = document.getElementById("bundles");
+      if (!bundles || !bundles.parentNode) return;
+      var list = prods();
+      if (!list.length) return;
+      var cards = CAT_CARDS.map(function (c) {
+        var inCat = list.filter(function (p) { return p.category === c.db; });
+        var withImg = inCat.find(function (p) { return p.imageUrl; });
+        var img = withImg ? withImg.imageUrl : "";
+        return '<div class="karama-cat-card" onclick="karamaFilterCategory(\'' + esc(c.db) + '\')">'
+          + (img ? '<img src="' + esc(img) + '" alt="' + esc(c.label) + '" loading="lazy">' : '<div style="height:150px;background:linear-gradient(135deg,#F5EBE8,#EFE3D8)"></div>')
+          + '<div class="karama-cat-label"><b>' + esc(c.label) + '</b><span>' + esc(c.sub) + ' • ' + inCat.length.toLocaleString("ar-EG") + ' منتج</span></div></div>';
+      }).join("");
+      var sec = document.createElement("section");
+      sec.id = "karama-cat-cards";
+      sec.className = "max-w-6xl mx-auto px-4 pt-8";
+      sec.innerHTML = '<h3 class="karama-section-title font-extrabold mb-5">تسوقي حسب القسم</h3>'
+        + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px">' + cards + '</div>';
+      bundles.parentNode.insertBefore(sec, bundles);
+    } catch (e) {}
+  }
+
+  // ---------- 3) Instant search suggestions ----------
+  function renderSearchSuggest() {
+    try {
+      var input = document.getElementById("search-input");
+      if (!input || input._v16) return;
+      input._v16 = true;
+      var wrap = input.parentNode;
+      wrap.style.position = "relative";
+      var box = document.createElement("div");
+      box.id = "karama-search-suggest";
+      box.style.display = "none";
+      wrap.appendChild(box);
+      function hide() { box.style.display = "none"; }
+      input.addEventListener("input", function () {
+        var q = input.value.trim().toLowerCase();
+        if (q.length < 2) { hide(); return; }
+        var hits = prods().filter(function (p) {
+          return p.name.toLowerCase().indexOf(q) > -1 || (p.shortDesc || "").toLowerCase().indexOf(q) > -1;
+        }).slice(0, 6);
+        if (!hits.length) { hide(); return; }
+        box.innerHTML = hits.map(function (p) {
+          return '<button type="button" data-sku="' + esc(p.id) + '">'
+            + (p.imageUrl ? '<img src="' + esc(p.imageUrl) + '" alt="" loading="lazy">' : '')
+            + '<span style="flex:1"><span style="display:block;font-size:12.5px;font-weight:700;line-height:1.5">' + esc(p.name) + '</span>'
+            + '<span style="font-size:12px;font-weight:800;color:#B76E79">' + egp(p.newPrice) + '</span></span></button>';
+        }).join("");
+        box.style.display = "block";
+        Array.prototype.forEach.call(box.querySelectorAll("button"), function (b) {
+          b.addEventListener("mousedown", function (ev) {
+            ev.preventDefault();
+            hide();
+            if (typeof window.openProductModal === "function") window.openProductModal(b.getAttribute("data-sku"));
+          });
+        });
+      });
+      input.addEventListener("blur", function () { setTimeout(hide, 150); });
+      document.addEventListener("click", function (ev) { if (!wrap.contains(ev.target)) hide(); });
+    } catch (e) {}
+  }
+
+  // ---------- 4) Floating beauty advisor ----------
+  function scoreByKeywords(list, words) {
+    return list.map(function (p) {
+      var hay = (p.name + " " + (p.shortDesc || "") + " " + (p.tags || []).join(" ")).toLowerCase();
+      var s = 0;
+      words.forEach(function (w) { if (hay.indexOf(w) > -1) s++; });
+      if (p.oldPrice > p.newPrice) s += 0.5;
+      return { p: p, s: s };
+    }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3).map(function (x) { return x.p; });
+  }
+  function advRecommend(catDb, words, maxPrice) {
+    var list = prods().filter(function (p) { return p.category === catDb && (!maxPrice || p.newPrice <= maxPrice); });
+    if (!list.length) list = prods().filter(function (p) { return p.category === catDb; });
+    return scoreByKeywords(list, words || []);
+  }
+  function renderAdvisor() {
+    try {
+      if (document.getElementById("karama-advisor-fab")) return;
+      var fab = document.createElement("button");
+      fab.id = "karama-advisor-fab";
+      fab.type = "button";
+      fab.innerHTML = "✨ مساعدة كرامة بيوتي";
+      var chat = document.createElement("div");
+      chat.id = "karama-advisor-chat";
+      chat.hidden = true;
+      chat.innerHTML = '<div class="karama-adv-head"><b>✨ مساعدة كرامة بيوتي</b>'
+        + '<button type="button" id="karama-adv-close" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer;line-height:1">✕</button></div>'
+        + '<div class="karama-adv-body" id="karama-adv-body"></div>';
+      document.body.appendChild(fab);
+      document.body.appendChild(chat);
+      var body = chat.querySelector("#karama-adv-body");
+
+      function msg(text) {
+        var d = document.createElement("div");
+        d.className = "karama-adv-msg";
+        d.textContent = text;
+        body.appendChild(d);
+        body.scrollTop = body.scrollHeight;
+      }
+      function opts(list, cb) {
+        var w = document.createElement("div");
+        w.className = "karama-adv-opts";
+        list.forEach(function (o) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = o.label;
+          b.addEventListener("click", function () { w.remove(); msg("اخترتِ: " + o.label); cb(o.value); });
+          w.appendChild(b);
+        });
+        body.appendChild(w);
+        body.scrollTop = body.scrollHeight;
+      }
+      function showProducts(list) {
+        if (!list.length) { msg("معلش، ملقيتش منتجات مطابقة دلوقتي. كلمينا واتساب وهنساعدك فوراً 💬"); return; }
+        msg("دي ترشيحاتي ليكي من منتجاتنا الأصلية:");
+        list.forEach(function (p) {
+          var d = document.createElement("div");
+          d.className = "karama-adv-prod";
+          d.innerHTML = (p.imageUrl ? '<img src="' + esc(p.imageUrl) + '" alt="" loading="lazy">' : '')
+            + '<div style="flex:1"><div class="nm">' + esc(p.name) + '</div><div class="pr">' + egp(p.newPrice) + '</div></div>'
+            + '<button type="button">أضف للسلة</button>';
+          d.querySelector("button").addEventListener("click", function () {
+            if (typeof window.addToCart === "function") window.addToCart(p.id);
+          });
+          body.appendChild(d);
+        });
+        body.scrollTop = body.scrollHeight;
+      }
+      function finish() {
+        var w = document.createElement("div");
+        w.className = "karama-adv-opts";
+        var again = document.createElement("button");
+        again.type = "button"; again.textContent = "🔄 ابدئي من جديد";
+        again.addEventListener("click", function () { body.innerHTML = ""; start(); });
+        var wa = document.createElement("button");
+        wa.type = "button"; wa.textContent = "💬 استشارة واتساب مجانية";
+        wa.addEventListener("click", function () { window.open(WA + "?text=" + encodeURIComponent("أهلاً كرامة بيوتي، محتاجة مساعدة في اختيار منتج مناسب ليا"), "_blank"); });
+        w.appendChild(again); w.appendChild(wa);
+        body.appendChild(w);
+        body.scrollTop = body.scrollHeight;
+      }
+      function start() {
+        msg("أهلاً بيكي في كرامة بيوتي ✨ أنا مساعدتك للجمال. تحبي أساعدك في إيه النهاردة؟");
+        opts([
+          { label: "روتين بشرة", value: "skin" },
+          { label: "عناية بالشعر", value: "hair" },
+          { label: "عطر", value: "perfume" },
+          { label: "مكياج", value: "makeup" }
+        ], function (v) {
+          if (v === "skin") {
+            msg("تمام! نوع بشرتك إيه؟");
+            opts([
+              { label: "دهنية", value: ["gel", "جل", "خفيف", "مطفي", "oil control"] },
+              { label: "جافة", value: ["مرطب", "كريم", "ترطيب", "cream", "moistur"] },
+              { label: "مختلطة", value: ["توازن", "balance", "جل", "مرطب"] },
+              { label: "حساسة", value: ["لطيف", "مهدئ", "sensitive", "gentle", "soothing"] }
+            ], function (words) { showProducts(advRecommend("عناية بالبشرة", words)); finish(); });
+          } else if (v === "hair") {
+            msg("إيه أكتر حاجة مضايقاكي في شعرك؟");
+            opts([
+              { label: "هيشان", value: ["هيشان", "frizz", "تنعيم", "smooth"] },
+              { label: "جفاف وتقصف", value: ["ترطيب", "ماسك", "mask", "repair", "إصلاح"] },
+              { label: "تساقط", value: ["تساقط", "تقوية", "strength", "كثافة"] },
+              { label: "قشرة", value: ["قشرة", "dandruff", "فروة"] }
+            ], function (words) { showProducts(advRecommend("عناية بالشعر", words)); finish(); });
+          } else if (v === "perfume") {
+            msg("ميزانيتك للعطر في حدود كام؟");
+            opts([
+              { label: "أقل من 500 ج.م", value: 500 },
+              { label: "من 500 لـ 1000 ج.م", value: 1000 },
+              { label: "فوق 1000 ج.م", value: 0 }
+            ], function (max) { showProducts(advRecommend("عطور وبخاخات الجسم", ["perfume", "عطر", "fragrance"], max || 0)); finish(); });
+          } else {
+            msg("بتدوري على إيه بالظبط؟");
+            opts([
+              { label: "فاونديشن", value: ["foundation", "فاونديشن", "كريم أساس"] },
+              { label: "روج", value: ["lip", "روج", "أحمر شفاه"] },
+              { label: "ماسكارا", value: ["mascara", "ماسكارا"] },
+              { label: "رموش", value: ["lash", "رموش"] }
+            ], function (words) {
+              var list = advRecommend("مكياج", words).concat(advRecommend("رموش", words));
+              showProducts(scoreByKeywords(list, words));
+              finish();
+            });
+          }
+        });
+      }
+      fab.addEventListener("click", function () {
+        chat.hidden = !chat.hidden;
+        if (!chat.hidden && !body.children.length) start();
+      });
+      chat.querySelector("#karama-adv-close").addEventListener("click", function () { chat.hidden = true; });
+    } catch (e) {}
+  }
+
+  // ---------- 5) Mobile bottom navigation ----------
+  function renderBottomNav() {
+    try {
+      if (document.getElementById("karama-bottom-nav")) return;
+      var nav = document.createElement("nav");
+      nav.id = "karama-bottom-nav";
+      nav.innerHTML =
+        '<button type="button" data-act="home"><span class="ic">🏠</span>الرئيسية</button>'
+        + '<button type="button" data-act="cats"><span class="ic">🗂️</span>الأقسام</button>'
+        + '<button type="button" data-act="cart"><span class="ic">🛍️</span>السلة<span class="bdg" id="karama-nav-cart-badge" style="display:none">0</span></button>'
+        + '<a href="' + WA + '" target="_blank" rel="noopener"><span class="ic">💬</span>واتساب</a>';
+      document.body.appendChild(nav);
+      nav.querySelector('[data-act="home"]').addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+      nav.querySelector('[data-act="cats"]').addEventListener("click", function () {
+        var t = document.getElementById("karama-cat-cards") || document.getElementById("catalog");
+        if (t) t.scrollIntoView({ behavior: "smooth" });
+      });
+      nav.querySelector('[data-act="cart"]').addEventListener("click", function () {
+        if (typeof window.toggleCart === "function") window.toggleCart(true);
+      });
+      function syncBadge() {
+        var src = document.getElementById("cart-badge");
+        var dst = document.getElementById("karama-nav-cart-badge");
+        if (!src || !dst) return;
+        var n = parseInt(src.textContent, 10) || 0;
+        dst.textContent = n;
+        dst.style.display = n > 0 ? "flex" : "none";
+      }
+      var srcBadge = document.getElementById("cart-badge");
+      if (srcBadge && window.MutationObserver) {
+        new MutationObserver(syncBadge).observe(srcBadge, { childList: true, characterData: true, subtree: true });
+      }
+      syncBadge();
+    } catch (e) {}
+  }
+
+  // ---------- init (wait for products, then render) ----------
+  function init() {
+    wrapCard();
+    renderSearchSuggest();
+    renderAdvisor();
+    renderBottomNav();
+    renderCategoryCards();
+  }
+  function waitProducts(tries) {
+    if (prods().length > 20) { init(); return; }
+    if (tries > 40) { init(); return; }
+    setTimeout(function () { waitProducts(tries + 1); }, 400);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { waitProducts(0); });
+  else waitProducts(0);
 })();

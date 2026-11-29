@@ -18,26 +18,26 @@
   {"@context":"https://schema.org","@type":"Store","name":"كرامة بيوتي","url":"https://karamabeauty.vercel.app/","telephone":"+201064199914","currenciesAccepted":"EGP","paymentAccepted":"Cash, Credit Card","address":{"@type":"PostalAddress","addressCountry":"EG"},"sameAs":[]}
   </script>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1c1917">
+  <meta name="theme-color" content="#FAF8F5">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Cairo', 'sans-serif'] },
+          fontFamily: { sans: ['Tajawal', 'sans-serif'] },
           colors: {
             brand: {
-              ivory: '#FAF7F2',
-              blush: '#F4EAE4',
-              gold: '#B8894A',
-              goldDark: '#966D35',
-              ink: '#1C1917',
-              muted: '#6B625B'
+              ivory: '#FAF8F5',
+              blush: '#F5EBE8',
+              gold: '#C89B7B',
+              goldDark: '#A87B5F',
+              ink: '#1E1B18',
+              muted: '#7A7168'
             }
           }
         }
@@ -89,60 +89,204 @@
       #product-modal > div { padding: 18px; }
     }
   </style>
-  <style id="karama-theme-v12">
-    /* ===== Luxury Gold & Rose Theme v12 (2026-11-29): ألوان من ملف المستخدم ===== */
-    :root { --k-gold:#d4af37; --k-gold-dark:#aa820a; --k-gold-light:#f3e5ab; --k-rose:#9e4770; --k-rose-light:#c86d94; --k-cream:#faf8f5; --k-ink:#1c1917; --k-plum:#3d2333; --k-plum-dark:#2a1b24; }
-    body { background: radial-gradient(1100px 500px at 85% -10%, rgba(212,175,55,.14), transparent 60%), radial-gradient(900px 480px at 10% 0%, rgba(158,71,112,.10), transparent 55%), #faf8f5; color: var(--k-ink); }
-    h1, h2, h3, .karama-section-title { font-family: 'Cairo', sans-serif; font-weight: 800; }
+  <style id="karama-theme-v16">
+    /* ===== Karama Beauty Luxury Theme v16 (2026-11-29): Rose Gold & Warm Gold on Warm Ivory ===== */
+    :root {
+      --k-bg:#FAF8F5; --k-surface:#FFFFFF; --k-border:#EFEAE4; --k-ink:#1E1B18;
+      --k-rose:#B76E79; --k-rose-hover:#9E5863; --k-gold:#C89B7B; --k-gold-dark:#A87B5F;
+      --k-blush:#F5EBE8; --k-muted:#7A7168; --k-green:#4C7A57; --k-amber:#B7791F;
+      --k-ease:cubic-bezier(.4,0,.2,1);
+    }
+    body {
+      background:
+        radial-gradient(1100px 520px at 85% -10%, rgba(200,155,123,.16), transparent 60%),
+        radial-gradient(900px 500px at 8% 0%, rgba(183,110,121,.12), transparent 55%),
+        var(--k-bg);
+      color: var(--k-ink);
+      font-family: 'Tajawal', sans-serif;
+    }
+    h1, h2, h3, h4, .karama-section-title { font-family: 'Alexandria', 'Tajawal', sans-serif; font-weight: 700; }
     h2 { font-size: clamp(1.7rem, 4.5vw, 2.3rem); line-height: 1.35; }
-    h3, .karama-section-title { font-size: clamp(1.35rem, 3vw, 1.7rem); line-height: 1.4; }
-    .karama-card-title { font-family: 'Cairo', sans-serif; font-size: 0.95rem; }
-    .karama-promo-bar { background: #1c1917; color: #f3e5ab; }
-    .karama-promo-bar strong { color: #d4af37; }
-    header { background: rgba(250,248,245,.9) !important; backdrop-filter: blur(14px); border-bottom: 1px solid rgba(212,175,55,.4) !important; box-shadow: 0 6px 24px rgba(28,25,23,.06); }
-    header .bg-brand-ink.rounded-full { background: linear-gradient(135deg,#d4af37,#f3e5ab 55%,#aa820a) !important; color: #1c1917 !important; border-color: #aa820a !important; }
-    header button.bg-brand-ink { background: linear-gradient(135deg,#d4af37,#aa820a) !important; color: #1c1917 !important; }
-    #cart-badge { background: #9e4770 !important; color: #ffffff !important; }
-    section.relative.overflow-hidden { background: linear-gradient(135deg,#2a1b24 0%,#3d2333 55%,#5a2f47 100%) !important; border-bottom: 3px solid #d4af37 !important; }
-    section.relative.overflow-hidden h2 { color: #ffffff; font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1.3; }
-    section.relative.overflow-hidden h2 span { color: #f3e5ab !important; }
-    section.relative.overflow-hidden p { color: #f3e5e8 !important; }
-    section.relative.overflow-hidden .grid-cols-2 > div { background: rgba(250,248,245,.97) !important; border: 1px solid rgba(212,175,55,.55) !important; border-radius: 20px !important; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+    h3, .karama-section-title { font-size: clamp(1.3rem, 3vw, 1.65rem); line-height: 1.4; }
+    .karama-card-title { font-family: 'Alexandria', 'Tajawal', sans-serif; font-weight: 600; font-size: 0.92rem; }
+    a, button { transition: all .25s var(--k-ease); }
+
+    /* شريط الإعلانات */
+    .karama-promo-bar { background: var(--k-ink); color: var(--k-blush); letter-spacing: .2px; }
+    .karama-promo-bar strong { color: var(--k-gold); }
+
+    /* الهيدر الزجاجي */
+    header {
+      background: rgba(250,248,245,.82) !important;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--k-border) !important;
+      box-shadow: 0 6px 24px rgba(30,27,24,.05);
+    }
+    header .bg-brand-ink.rounded-full {
+      background: linear-gradient(135deg, var(--k-rose), var(--k-gold)) !important;
+      color: #ffffff !important; border-color: var(--k-gold) !important;
+    }
+    header button.bg-brand-ink { background: var(--k-ink) !important; color: #ffffff !important; }
+    header button.bg-brand-ink:hover { background: var(--k-rose) !important; }
+    #cart-badge { background: var(--k-rose) !important; color: #ffffff !important; }
+
+    /* الهيرو التحريري الفاخر */
+    section.relative.overflow-hidden {
+      background:
+        radial-gradient(800px 420px at 15% 10%, rgba(183,110,121,.16), transparent 60%),
+        radial-gradient(700px 400px at 90% 90%, rgba(200,155,123,.20), transparent 60%),
+        linear-gradient(160deg, #FDF9F4 0%, var(--k-blush) 55%, #EFE3D8 100%) !important;
+      border-bottom: 1px solid var(--k-border) !important;
+    }
+    section.relative.overflow-hidden h2 { color: var(--k-ink); font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1.3; }
+    section.relative.overflow-hidden h2 span { color: var(--k-rose) !important; }
+    section.relative.overflow-hidden p { color: var(--k-muted) !important; }
+    section.relative.overflow-hidden .grid-cols-2 > div {
+      background: var(--k-surface) !important; border: 1px solid var(--k-border) !important;
+      border-radius: 20px !important; box-shadow: 0 10px 28px rgba(30,27,24,.07);
+    }
     section.relative.overflow-hidden a, section.relative.overflow-hidden button { border-radius: 999px !important; }
-    .karama-hero-cta { background: linear-gradient(135deg,#d4af37,#f3e5ab 55%,#aa820a) !important; color: #1c1917 !important; box-shadow: 0 12px 28px rgba(212,175,55,.45) !important; }
-    .karama-hero-cta:hover { filter: brightness(1.06); }
-    .karama-trust-badge { border-radius: 18px; border: 1px solid rgba(212,175,55,.5); background: linear-gradient(180deg,#ffffff,#fdf6f8); box-shadow: 0 6px 18px rgba(158,71,112,.08); color: var(--k-plum); }
-    .karama-benefit-card { border-radius: 22px; border-top: 4px solid var(--k-gold); background: linear-gradient(180deg,#ffffff,#fdf6f8); box-shadow: 0 10px 26px rgba(158,71,112,.10); }
-    #bundles h3::after, #catalog h3::after, .karama-section-title::after { background: linear-gradient(90deg,#d4af37,#9e4770); height: 5px; width: 72px; }
+    .karama-hero-cta { background: var(--k-rose) !important; color: #ffffff !important; box-shadow: 0 12px 28px rgba(183,110,121,.38) !important; }
+    .karama-hero-cta:hover { background: var(--k-rose-hover) !important; }
+
+    /* شارات الثقة وبطاقات المميزات */
+    .karama-trust-badge {
+      border-radius: 18px; border: 1px solid var(--k-border);
+      background: linear-gradient(180deg, #ffffff, var(--k-blush));
+      box-shadow: 0 6px 18px rgba(183,110,121,.08); color: var(--k-ink);
+    }
+    .karama-benefit-card {
+      border-radius: 22px; border: 1px solid var(--k-border); border-top: 4px solid var(--k-gold);
+      background: linear-gradient(180deg, #ffffff, var(--k-blush));
+      box-shadow: 0 10px 26px rgba(183,110,121,.10);
+    }
+    .karama-benefit-card h4 { color: var(--k-ink) !important; }
+    section h3[style] { color: var(--k-ink) !important; }
+
+    /* عناوين الأقسام */
+    #bundles h3::after, #catalog h3::after, .karama-section-title::after {
+      background: linear-gradient(90deg, var(--k-gold), var(--k-rose)); height: 4px; width: 64px;
+    }
+
+    /* الفلاتر والتصنيفات */
     #category-tabs button { border-radius: 999px !important; }
-    #category-tabs button.bg-brand-ink { background: linear-gradient(135deg,#9e4770,#c86d94) !important; box-shadow: 0 8px 18px rgba(158,71,112,.35); }
-    #karama-filters select, #karama-filters input, #karama-filters label { border-radius: 999px !important; border-color: rgba(212,175,55,.55) !important; }
-    #karama-filters select:focus, #karama-filters input:focus { outline: 2px solid rgba(212,175,55,.6); }
-    #products-grid article, #bundles-grid article { border-radius: 22px !important; border: 1px solid rgba(212,175,55,.35) !important; background: #ffffff !important; box-shadow: 0 6px 20px rgba(61,35,51,.07) !important; }
-    #products-grid article:hover, #bundles-grid article:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(158,71,112,.18) !important; border-color: rgba(212,175,55,.7) !important; }
-    #products-grid article .font-extrabold.text-brand-ink, #bundles-grid article .font-extrabold.text-brand-ink { color: var(--k-rose) !important; font-size: 1.08rem; font-family: 'Cairo', sans-serif; }
-    #products-grid article button.bg-brand-ink, #bundles-grid article button.bg-brand-ink { background: linear-gradient(135deg,#d4af37,#aa820a) !important; color: #1c1917 !important; border-radius: 999px !important; }
-    #products-grid article button.bg-brand-ink:hover { background: linear-gradient(135deg,#9e4770,#c86d94) !important; color: #ffffff !important; }
-    #products-grid article span.text-rose-700, #bundles-grid article span.text-rose-700 { color: #9e4770 !important; border-color: rgba(212,175,55,.55) !important; background: #fdf6f8 !important; }
-    #products-grid article span.text-brand-gold, #bundles-grid article span.text-brand-gold { color: #aa820a !important; letter-spacing: .3px; }
-    .karama-footer { background: linear-gradient(180deg,#2a1b24,#1c1917) !important; border-top: 3px solid #d4af37; }
-    #product-modal > div { border-radius: 24px !important; box-shadow: 0 30px 70px rgba(42,27,36,.35) !important; }
-    #karama-marquee { background: linear-gradient(135deg,#d4af37,#f3e5ab 55%,#aa820a) !important; color: #1c1917 !important; }
-    #karama-countdown { background: linear-gradient(135deg,#9e4770,#c86d94) !important; color: #ffffff !important; border-bottom: 2px solid #d4af37; }
+    #category-tabs button.bg-brand-ink { background: var(--k-rose) !important; box-shadow: 0 8px 18px rgba(183,110,121,.32); }
+    #karama-filters select, #karama-filters input, #karama-filters label { border-radius: 999px !important; border-color: var(--k-border) !important; }
+    #karama-filters select:focus, #karama-filters input:focus { outline: 2px solid rgba(183,110,121,.45); }
+
+    /* بطاقات المنتجات */
+    #products-grid article, #bundles-grid article {
+      border-radius: 20px !important; border: 1px solid var(--k-border) !important;
+      background: var(--k-surface) !important; box-shadow: 0 4px 16px rgba(30,27,24,.05) !important;
+      transition: transform .25s var(--k-ease), box-shadow .25s var(--k-ease), border-color .25s var(--k-ease);
+    }
+    #products-grid article:hover, #bundles-grid article:hover {
+      transform: translateY(-5px); box-shadow: 0 18px 38px rgba(183,110,121,.16) !important;
+      border-color: rgba(200,155,123,.65) !important;
+    }
+    #products-grid article img, #bundles-grid article img { transition: transform .35s var(--k-ease); }
+    #products-grid article:hover img, #bundles-grid article:hover img { transform: scale(1.05); }
+    #products-grid article .font-extrabold.text-brand-ink, #bundles-grid article .font-extrabold.text-brand-ink {
+      color: var(--k-rose) !important; font-size: 1.08rem; font-family: 'Alexandria', 'Tajawal', sans-serif; font-weight: 700;
+    }
+    #products-grid article button.bg-brand-ink, #bundles-grid article button.bg-brand-ink {
+      background: var(--k-rose) !important; color: #ffffff !important; border-radius: 999px !important;
+    }
+    #products-grid article button.bg-brand-ink:hover, #bundles-grid article button.bg-brand-ink:hover { background: var(--k-rose-hover) !important; }
+    #products-grid article span.text-rose-700, #bundles-grid article span.text-rose-700 {
+      color: var(--k-rose) !important; border-color: var(--k-border) !important; background: var(--k-blush) !important;
+    }
+    #products-grid article span.text-brand-gold, #bundles-grid article span.text-brand-gold { color: var(--k-gold-dark) !important; letter-spacing: .3px; }
+    .karama-stock-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-top: 8px; }
+    .karama-stock-pill::before { content: ""; width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+    .karama-stock-ok { color: var(--k-green); background: #EEF4EE; }
+    .karama-stock-low { color: var(--k-amber); background: #FBF3E2; }
+    .karama-stock-out { color: #9B8F85; background: #F1ECE6; }
+
+    /* الفوتر والنوافذ */
+    .karama-footer { background: linear-gradient(180deg, #2A2521, var(--k-ink)) !important; border-top: 3px solid var(--k-gold); }
+    #product-modal > div, #advisor-modal > div { border-radius: 24px !important; box-shadow: 0 30px 70px rgba(30,27,24,.30) !important; }
+    #karama-marquee { background: var(--k-ink) !important; color: var(--k-blush) !important; }
+    #karama-countdown { background: linear-gradient(135deg, var(--k-rose), var(--k-gold)) !important; color: #ffffff !important; border-bottom: 2px solid var(--k-gold); }
     #karama-routine-upsell, #karama-free-gift { border-radius: 16px !important; }
+
+    /* بطاقات الأقسام البصرية */
+    .karama-cat-card { position: relative; border-radius: 20px; overflow: hidden; border: 1px solid var(--k-border); background: var(--k-surface); cursor: pointer; box-shadow: 0 6px 20px rgba(30,27,24,.06); transition: transform .25s var(--k-ease), box-shadow .25s var(--k-ease); }
+    .karama-cat-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(183,110,121,.18); }
+    .karama-cat-card img { width: 100%; height: 150px; object-fit: cover; display: block; transition: transform .4s var(--k-ease); }
+    .karama-cat-card:hover img { transform: scale(1.08); }
+    .karama-cat-card .karama-cat-label { position: absolute; inset-inline: 0; bottom: 0; padding: 26px 14px 12px; background: linear-gradient(180deg, transparent, rgba(30,27,24,.72)); color: #fff; }
+    .karama-cat-card .karama-cat-label b { font-family: 'Alexandria', sans-serif; font-size: 15px; display: block; }
+    .karama-cat-card .karama-cat-label span { font-size: 11.5px; color: #F5EBE8; }
+
+    /* قائمة البحث الفوري */
+    #karama-search-suggest { position: absolute; top: calc(100% + 6px); inset-inline: 0; background: #fff; border: 1px solid var(--k-border); border-radius: 16px; box-shadow: 0 18px 40px rgba(30,27,24,.14); overflow: hidden; z-index: 45; }
+    #karama-search-suggest button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: right; padding: 9px 12px; background: #fff; border: 0; border-bottom: 1px solid #F7F2EC; cursor: pointer; }
+    #karama-search-suggest button:last-child { border-bottom: 0; }
+    #karama-search-suggest button:hover { background: var(--k-blush); }
+    #karama-search-suggest img { width: 38px; height: 38px; object-fit: cover; border-radius: 10px; flex: none; }
+
+    /* مساعد الجمال العائم */
+    #karama-advisor-fab { position: fixed; bottom: 18px; left: 16px; z-index: 48; display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, var(--k-rose), var(--k-gold)); color: #fff; font-weight: 800; font-size: 14px; padding: 12px 18px; border-radius: 999px; border: 0; cursor: pointer; box-shadow: 0 12px 30px rgba(183,110,121,.40); }
+    #karama-advisor-fab:hover { filter: brightness(1.05); }
+    #karama-advisor-chat { position: fixed; bottom: 78px; left: 16px; z-index: 49; width: min(360px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - 120px)); display: flex; flex-direction: column; background: #fff; border: 1px solid var(--k-border); border-radius: 22px; box-shadow: 0 26px 60px rgba(30,27,24,.25); overflow: hidden; }
+    #karama-advisor-chat[hidden] { display: none; }
+    .karama-adv-head { background: linear-gradient(135deg, var(--k-rose), var(--k-gold)); color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .karama-adv-head b { font-family: 'Alexandria', sans-serif; font-size: 15px; }
+    .karama-adv-body { padding: 14px; overflow-y: auto; background: var(--k-bg); display: flex; flex-direction: column; gap: 10px; }
+    .karama-adv-msg { background: #fff; border: 1px solid var(--k-border); border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 13.5px; line-height: 1.8; color: var(--k-ink); }
+    .karama-adv-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .karama-adv-opts button { background: var(--k-blush); border: 1px solid rgba(183,110,121,.35); color: var(--k-ink); font-weight: 700; font-size: 12.5px; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+    .karama-adv-opts button:hover { background: var(--k-rose); color: #fff; }
+    .karama-adv-prod { display: flex; gap: 10px; background: #fff; border: 1px solid var(--k-border); border-radius: 16px; padding: 10px; align-items: center; }
+    .karama-adv-prod img { width: 52px; height: 52px; object-fit: cover; border-radius: 12px; flex: none; }
+    .karama-adv-prod .nm { font-size: 12.5px; font-weight: 700; line-height: 1.5; }
+    .karama-adv-prod .pr { font-size: 12.5px; font-weight: 800; color: var(--k-rose); }
+    .karama-adv-prod button { background: var(--k-rose); color: #fff; border: 0; font-size: 11.5px; font-weight: 800; padding: 7px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+    .karama-adv-prod button:hover { background: var(--k-rose-hover); }
+
+    /* شريط التنقل السفلي للموبايل */
+    #karama-bottom-nav { display: none; }
+    @media (max-width: 767px) {
+      body { padding-bottom: 66px; }
+      #karama-bottom-nav {
+        display: flex; position: fixed; bottom: 0; inset-inline: 0; z-index: 47;
+        background: rgba(255,255,255,.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid var(--k-border); box-shadow: 0 -8px 24px rgba(30,27,24,.08);
+      }
+      #karama-bottom-nav a, #karama-bottom-nav button {
+        flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+        padding: 8px 0 7px; font-size: 11px; font-weight: 700; color: var(--k-ink);
+        background: none; border: 0; cursor: pointer; text-decoration: none; position: relative;
+      }
+      #karama-bottom-nav .ic { font-size: 19px; line-height: 1; }
+      #karama-bottom-nav .bdg {
+        position: absolute; top: 4px; inset-inline-start: calc(50% + 2px);
+        background: var(--k-rose); color: #fff; font-size: 10px; font-weight: 800;
+        min-width: 17px; height: 17px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 4px;
+      }
+      .karama-whatsapp-float { display: none !important; }
+      #karama-advisor-fab { bottom: 78px; }
+      #karama-advisor-chat { bottom: 138px; }
+    }
+
     ::-webkit-scrollbar { width: 10px; height: 8px; }
-    ::-webkit-scrollbar-thumb { background: linear-gradient(#d4af37,#9e4770); border-radius: 99px; }
-    ::-webkit-scrollbar-track { background: #f5ede4; }
-    ::selection { background: #d4af37; color: #1c1917; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(var(--k-gold), var(--k-rose)); border-radius: 99px; }
+    ::-webkit-scrollbar-track { background: var(--k-blush); }
+    ::selection { background: var(--k-rose); color: #ffffff; }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-brand-gold selection:text-white">
 
   <!-- شريط التنبيهات العلوي -->
   <div class="karama-promo-bar text-xs sm:text-sm py-2 px-4 text-center font-semibold">
-    <span>شحن مجاني للطلبات فوق <strong>1000 ج.م</strong> 🚚</span>
-    <span class="mx-2">|</span>
-    <span>خصم <strong>5%</strong> عند الدفع كاش</span>
+    <span>منتجات أصلية <strong>100%</strong> ✨</span>
+    <span class="mx-2">•</span>
+    <span>شحن سريع لجميع محافظات مصر 🚚</span>
+    <span class="mx-2">•</span>
+    <span>الدفع عند الاستلام 💵</span>
+    <span class="mx-2 hidden sm:inline">•</span>
+    <span class="hidden sm:inline">شحن مجاني فوق <strong>1000 ج.م</strong> وخصم <strong>5%</strong> كاش</span>
   </div>
 
   <!-- الهيدر -->
@@ -197,8 +341,8 @@
           <button onclick="openAdvisorModal()" class="bg-brand-gold hover:bg-brand-goldDark text-white font-bold px-6 py-3 rounded-xl text-sm shadow-sm transition">
             ✨ اختاري منتجك بالمستشار الذكي
           </button>
-          <a href="#catalog" class="bg-white hover:bg-stone-100 text-brand-ink border border-stone-300 font-bold px-6 py-3 rounded-xl text-sm transition">
-            تصفح الكتالوج
+          <a href="#karama-home-sections" class="bg-white hover:bg-stone-100 text-brand-ink border border-stone-300 font-bold px-6 py-3 rounded-xl text-sm transition">
+            اكتشفي الأكثر مبيعاً
           </a>
         </div>
       </div>
