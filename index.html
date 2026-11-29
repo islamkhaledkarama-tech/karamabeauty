@@ -18,7 +18,7 @@
   {"@context":"https://schema.org","@type":"Store","name":"كرامة بيوتي","url":"https://karamabeauty.vercel.app/","telephone":"+201064199914","currenciesAccepted":"EGP","paymentAccepted":"Cash, Credit Card","address":{"@type":"PostalAddress","addressCountry":"EG"},"sameAs":[]}
   </script>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#ff7a9c">
+  <meta name="theme-color" content="#1c1917">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -89,51 +89,51 @@
       #product-modal > div { padding: 18px; }
     }
   </style>
-  <style id="karama-theme-v11">
-    /* ===== K-Beauty Glass Theme v11 (2026-11-29): باستيل كوري زجاجي ===== */
-    :root { --k-coral:#ff7a9c; --k-coral2:#ff5c8a; --k-plum:#43303e; --k-aqua:#7fd8cf; }
-    body { background: linear-gradient(180deg,#fde8f0 0%,#fff5f8 35%,#eefaf7 100%); color: var(--k-plum); }
+  <style id="karama-theme-v12">
+    /* ===== Luxury Gold & Rose Theme v12 (2026-11-29): ألوان من ملف المستخدم ===== */
+    :root { --k-gold:#d4af37; --k-gold-dark:#aa820a; --k-gold-light:#f3e5ab; --k-rose:#9e4770; --k-rose-light:#c86d94; --k-cream:#faf8f5; --k-ink:#1c1917; --k-plum:#3d2333; --k-plum-dark:#2a1b24; }
+    body { background: radial-gradient(1100px 500px at 85% -10%, rgba(212,175,55,.14), transparent 60%), radial-gradient(900px 480px at 10% 0%, rgba(158,71,112,.10), transparent 55%), #faf8f5; color: var(--k-ink); }
     h1, h2, h3, .karama-section-title { font-family: 'Cairo', sans-serif; font-weight: 800; }
     h2 { font-size: clamp(1.7rem, 4.5vw, 2.3rem); line-height: 1.35; }
     h3, .karama-section-title { font-size: clamp(1.35rem, 3vw, 1.7rem); line-height: 1.4; }
     .karama-card-title { font-family: 'Cairo', sans-serif; font-size: 0.95rem; }
-    .karama-promo-bar { background: linear-gradient(90deg,#ff7a9c,#ff9eb5,#7fd8cf); color: #ffffff; }
-    .karama-promo-bar strong { color: #ffffff; }
-    header { background: rgba(255,255,255,.75) !important; backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,122,156,.30) !important; box-shadow: 0 6px 24px rgba(255,122,156,.10); }
-    header .bg-brand-ink.rounded-full { background: linear-gradient(135deg,#ff7a9c,#ff5c8a) !important; color: #ffffff !important; border-color: #ffd3e2 !important; }
-    header button.bg-brand-ink { background: linear-gradient(135deg,#ff7a9c,#ff5c8a) !important; }
-    #cart-badge { background: #43303e !important; }
-    section.relative.overflow-hidden { background: linear-gradient(135deg,#ffe3ee 0%,#fde8f0 40%,#dff6f1 100%) !important; border-bottom: 3px solid #ffd3e2 !important; }
-    section.relative.overflow-hidden h2 { color: var(--k-plum); font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1.3; }
-    section.relative.overflow-hidden h2 span { color: var(--k-coral2) !important; }
-    section.relative.overflow-hidden p { color: #7a5c6e !important; }
-    section.relative.overflow-hidden .grid-cols-2 > div { background: rgba(255,255,255,.72) !important; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.9) !important; border-radius: 24px !important; box-shadow: 0 10px 28px rgba(255,122,156,.16); }
+    .karama-promo-bar { background: #1c1917; color: #f3e5ab; }
+    .karama-promo-bar strong { color: #d4af37; }
+    header { background: rgba(250,248,245,.9) !important; backdrop-filter: blur(14px); border-bottom: 1px solid rgba(212,175,55,.4) !important; box-shadow: 0 6px 24px rgba(28,25,23,.06); }
+    header .bg-brand-ink.rounded-full { background: linear-gradient(135deg,#d4af37,#f3e5ab 55%,#aa820a) !important; color: #1c1917 !important; border-color: #aa820a !important; }
+    header button.bg-brand-ink { background: linear-gradient(135deg,#d4af37,#aa820a) !important; color: #1c1917 !important; }
+    #cart-badge { background: #9e4770 !important; color: #ffffff !important; }
+    section.relative.overflow-hidden { background: linear-gradient(135deg,#2a1b24 0%,#3d2333 55%,#5a2f47 100%) !important; border-bottom: 3px solid #d4af37 !important; }
+    section.relative.overflow-hidden h2 { color: #ffffff; font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1.3; }
+    section.relative.overflow-hidden h2 span { color: #f3e5ab !important; }
+    section.relative.overflow-hidden p { color: #f3e5e8 !important; }
+    section.relative.overflow-hidden .grid-cols-2 > div { background: rgba(250,248,245,.97) !important; border: 1px solid rgba(212,175,55,.55) !important; border-radius: 20px !important; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
     section.relative.overflow-hidden a, section.relative.overflow-hidden button { border-radius: 999px !important; }
-    .karama-hero-cta { background: linear-gradient(135deg,#ff7a9c,#ff5c8a) !important; color: #ffffff !important; box-shadow: 0 12px 28px rgba(255,92,138,.40) !important; }
-    .karama-hero-cta:hover { filter: brightness(1.05); }
-    .karama-trust-badge { border-radius: 20px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.75); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(255,122,156,.12); color: var(--k-plum); }
-    .karama-benefit-card { border-radius: 24px; border-top: 4px solid var(--k-coral); background: rgba(255,255,255,.8); box-shadow: 0 10px 26px rgba(255,122,156,.12); }
-    #bundles h3::after, #catalog h3::after, .karama-section-title::after { background: linear-gradient(90deg,#ff7a9c,#7fd8cf); height: 5px; width: 72px; }
+    .karama-hero-cta { background: linear-gradient(135deg,#d4af37,#f3e5ab 55%,#aa820a) !important; color: #1c1917 !important; box-shadow: 0 12px 28px rgba(212,175,55,.45) !important; }
+    .karama-hero-cta:hover { filter: brightness(1.06); }
+    .karama-trust-badge { border-radius: 18px; border: 1px solid rgba(212,175,55,.5); background: linear-gradient(180deg,#ffffff,#fdf6f8); box-shadow: 0 6px 18px rgba(158,71,112,.08); color: var(--k-plum); }
+    .karama-benefit-card { border-radius: 22px; border-top: 4px solid var(--k-gold); background: linear-gradient(180deg,#ffffff,#fdf6f8); box-shadow: 0 10px 26px rgba(158,71,112,.10); }
+    #bundles h3::after, #catalog h3::after, .karama-section-title::after { background: linear-gradient(90deg,#d4af37,#9e4770); height: 5px; width: 72px; }
     #category-tabs button { border-radius: 999px !important; }
-    #category-tabs button.bg-brand-ink { background: linear-gradient(135deg,#ff7a9c,#ff5c8a) !important; box-shadow: 0 8px 18px rgba(255,92,138,.35); }
-    #karama-filters select, #karama-filters input, #karama-filters label { border-radius: 999px !important; border-color: rgba(255,122,156,.45) !important; }
-    #karama-filters select:focus, #karama-filters input:focus { outline: 2px solid rgba(255,122,156,.55); }
-    #products-grid article, #bundles-grid article { border-radius: 24px !important; border: 1px solid rgba(255,255,255,.95) !important; background: rgba(255,255,255,.82) !important; backdrop-filter: blur(6px); box-shadow: 0 6px 20px rgba(255,122,156,.10) !important; }
-    #products-grid article:hover, #bundles-grid article:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(255,92,138,.22) !important; border-color: rgba(255,122,156,.55) !important; }
-    #products-grid article .font-extrabold.text-brand-ink, #bundles-grid article .font-extrabold.text-brand-ink { color: var(--k-coral2) !important; font-size: 1.08rem; font-family: 'Cairo', sans-serif; }
-    #products-grid article button.bg-brand-ink, #bundles-grid article button.bg-brand-ink { background: linear-gradient(135deg,#ff7a9c,#ff5c8a) !important; border-radius: 999px !important; }
-    #products-grid article button.bg-brand-ink:hover { filter: brightness(1.06); }
-    #products-grid article span.text-rose-700, #bundles-grid article span.text-rose-700 { color: #ff5c8a !important; border-color: rgba(255,122,156,.5) !important; background: #fff0f5 !important; }
-    #products-grid article span.text-brand-gold, #bundles-grid article span.text-brand-gold { color: #e05c85 !important; letter-spacing: .3px; }
-    .karama-footer { background: linear-gradient(180deg,#43303e,#33222e) !important; border-top: 3px solid #ff9eb5; }
-    #product-modal > div { border-radius: 26px !important; box-shadow: 0 30px 70px rgba(67,48,62,.30) !important; }
-    #karama-marquee { background: linear-gradient(90deg,#ff7a9c,#ff9eb5,#7fd8cf) !important; color: #ffffff !important; }
-    #karama-countdown { background: linear-gradient(90deg,#ff5c8a,#ff7a9c,#ff5c8a) !important; color: #ffffff !important; border-bottom: 2px solid #ffd3e2; }
-    #karama-routine-upsell, #karama-free-gift { border-radius: 18px !important; }
+    #category-tabs button.bg-brand-ink { background: linear-gradient(135deg,#9e4770,#c86d94) !important; box-shadow: 0 8px 18px rgba(158,71,112,.35); }
+    #karama-filters select, #karama-filters input, #karama-filters label { border-radius: 999px !important; border-color: rgba(212,175,55,.55) !important; }
+    #karama-filters select:focus, #karama-filters input:focus { outline: 2px solid rgba(212,175,55,.6); }
+    #products-grid article, #bundles-grid article { border-radius: 22px !important; border: 1px solid rgba(212,175,55,.35) !important; background: #ffffff !important; box-shadow: 0 6px 20px rgba(61,35,51,.07) !important; }
+    #products-grid article:hover, #bundles-grid article:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(158,71,112,.18) !important; border-color: rgba(212,175,55,.7) !important; }
+    #products-grid article .font-extrabold.text-brand-ink, #bundles-grid article .font-extrabold.text-brand-ink { color: var(--k-rose) !important; font-size: 1.08rem; font-family: 'Cairo', sans-serif; }
+    #products-grid article button.bg-brand-ink, #bundles-grid article button.bg-brand-ink { background: linear-gradient(135deg,#d4af37,#aa820a) !important; color: #1c1917 !important; border-radius: 999px !important; }
+    #products-grid article button.bg-brand-ink:hover { background: linear-gradient(135deg,#9e4770,#c86d94) !important; color: #ffffff !important; }
+    #products-grid article span.text-rose-700, #bundles-grid article span.text-rose-700 { color: #9e4770 !important; border-color: rgba(212,175,55,.55) !important; background: #fdf6f8 !important; }
+    #products-grid article span.text-brand-gold, #bundles-grid article span.text-brand-gold { color: #aa820a !important; letter-spacing: .3px; }
+    .karama-footer { background: linear-gradient(180deg,#2a1b24,#1c1917) !important; border-top: 3px solid #d4af37; }
+    #product-modal > div { border-radius: 24px !important; box-shadow: 0 30px 70px rgba(42,27,36,.35) !important; }
+    #karama-marquee { background: linear-gradient(135deg,#d4af37,#f3e5ab 55%,#aa820a) !important; color: #1c1917 !important; }
+    #karama-countdown { background: linear-gradient(135deg,#9e4770,#c86d94) !important; color: #ffffff !important; border-bottom: 2px solid #d4af37; }
+    #karama-routine-upsell, #karama-free-gift { border-radius: 16px !important; }
     ::-webkit-scrollbar { width: 10px; height: 8px; }
-    ::-webkit-scrollbar-thumb { background: linear-gradient(#ff7a9c,#7fd8cf); border-radius: 99px; }
-    ::-webkit-scrollbar-track { background: #fdeef4; }
-    ::selection { background: #ff7a9c; color: #ffffff; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(#d4af37,#9e4770); border-radius: 99px; }
+    ::-webkit-scrollbar-track { background: #f5ede4; }
+    ::selection { background: #d4af37; color: #1c1917; }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-brand-gold selection:text-white">
