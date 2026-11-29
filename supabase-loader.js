@@ -1245,3 +1245,124 @@
     else if (tries9 > 40) clearInterval(iv9);
   }, 500);
 })();
+// ===== Karama v13 additions (2026-11-29): from user's template file =====
+// 1) Brands strip "تسوق حسب الماركة"  2) Categories mega menu  3) Toast on add-to-cart
+(function () {
+  "use strict";
+  var GOLD = "#d4af37", GOLD_D = "#aa820a", ROSE = "#9e4770", CREAM = "#faf8f5", INK = "#1c1917", PLUM = "#3d2333";
+  var BRANDS = ["Golden", "Energy", "Morfose", "Ardell", "Redrings", "Oriense", "Deomania", "Souvenir", "Carroten", "KISS", "Slazenger", "Modish", "Lilien", "ZeroFrizz", "Schick", "Fashkool", "Gabrini", "Momento", "Revlon", "Cabana", "Calypso"];
+
+  function scrollToCatalog() {
+    var c = document.getElementById("catalog");
+    if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ---------- 1) Brands strip ----------
+  function renderBrandsStrip() {
+    try {
+      if (document.getElementById("karama-brands-strip")) return;
+      var bundles = document.getElementById("bundles");
+      if (!bundles || !bundles.parentNode) return;
+      var sec = document.createElement("section");
+      sec.id = "karama-brands-strip";
+      sec.className = "max-w-6xl mx-auto px-4 pt-8";
+      var chips = ['<button data-brand="" class="karama-brand-chip">الكل</button>']
+        .concat(BRANDS.map(function (b) { return '<button data-brand="' + b + '" class="karama-brand-chip">' + b + '</button>'; }))
+        .join("");
+      sec.innerHTML =
+        '<style>'
+        + '.karama-brand-chip{border:1px solid rgba(212,175,55,.55);background:#fff;color:' + PLUM + ';border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap}'
+        + '.karama-brand-chip:hover{border-color:' + GOLD + ';transform:translateY(-2px);box-shadow:0 6px 16px rgba(212,175,55,.25)}'
+        + '.karama-brand-chip.active{background:linear-gradient(135deg,#9e4770,#c86d94);color:#fff;border-color:#9e4770}'
+        + '</style>'
+        + '<h3 class="karama-section-title font-extrabold mb-4">تسوق حسب الماركة</h3>'
+        + '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-2">' + chips + '</div>';
+      bundles.parentNode.insertBefore(sec, bundles);
+      sec.querySelectorAll(".karama-brand-chip").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var sel = document.getElementById("flt-brand");
+          if (sel) {
+            sel.value = btn.getAttribute("data-brand") || "";
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          sec.querySelectorAll(".karama-brand-chip").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          scrollToCatalog();
+        });
+      });
+    } catch (e) { /* never break the page */ }
+  }
+
+  // ---------- 2) Categories mega menu ----------
+  function renderMegaMenu() {
+    try {
+      if (document.getElementById("karama-mega-btn")) return;
+      var header = document.querySelector("header");
+      if (!header) return;
+      var actions = header.querySelector(".flex.items-center.gap-2");
+      if (!actions) return;
+      var wrap = document.createElement("div");
+      wrap.style.cssText = "position:relative";
+      wrap.innerHTML =
+        '<button id="karama-mega-btn" style="background:linear-gradient(135deg,#9e4770,#c86d94);color:#fff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;border:none;cursor:pointer">الأقسام ▾</button>'
+        + '<div id="karama-mega-panel" style="display:none;position:absolute;top:calc(100% + 10px);inset-inline-start:0;background:#fff;border:1px solid rgba(212,175,55,.5);border-radius:18px;box-shadow:0 20px 45px rgba(61,35,51,.22);padding:14px;z-index:60;min-width:230px">'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+        + ["الكل", "باقات التوفير", "عطور", "عناية بالبشرة", "مكياج"].map(function (c) {
+            return '<button data-cat="' + c + '" class="karama-mega-item" style="background:' + CREAM + ';border:1px solid rgba(212,175,55,.35);border-radius:12px;padding:10px 8px;font-size:13px;font-weight:700;color:' + PLUM + ';cursor:pointer">' + c + '</button>';
+          }).join("")
+        + '</div></div>';
+      actions.insertBefore(wrap, actions.firstChild);
+      var btn = wrap.querySelector("#karama-mega-btn");
+      var panel = wrap.querySelector("#karama-mega-panel");
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        panel.style.display = panel.style.display === "none" ? "block" : "none";
+      });
+      document.addEventListener("click", function () { panel.style.display = "none"; });
+      panel.querySelectorAll(".karama-mega-item").forEach(function (item) {
+        item.addEventListener("click", function () {
+          if (typeof window.setCategory === "function") window.setCategory(item.getAttribute("data-cat"));
+          panel.style.display = "none";
+          scrollToCatalog();
+        });
+      });
+    } catch (e) { /* never break the page */ }
+  }
+
+  // ---------- 3) Toast on add-to-cart ----------
+  function setupToast() {
+    try {
+      if (window.__karamaToastReady) return;
+      window.__karamaToastReady = true;
+      var toast = document.createElement("div");
+      toast.id = "karama-toast";
+      toast.style.cssText = "position:fixed;bottom:22px;left:50%;transform:translate(-50%,80px);background:" + INK + ";color:#f3e5ab;font-weight:800;font-size:14px;padding:12px 22px;border-radius:999px;box-shadow:0 14px 34px rgba(0,0,0,.3);z-index:90;transition:transform .35s ease,opacity .35s ease;opacity:0;pointer-events:none;border:1px solid " + GOLD;
+      toast.textContent = "🛍️ تمت الإضافة إلى السلة";
+      document.body.appendChild(toast);
+      var timer = null;
+      window.karamaToast = function (msg) {
+        toast.textContent = msg || "🛍️ تمت الإضافة إلى السلة";
+        toast.style.transform = "translate(-50%,0)";
+        toast.style.opacity = "1";
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          toast.style.transform = "translate(-50%,80px)";
+          toast.style.opacity = "0";
+        }, 2200);
+      };
+      if (typeof window.addToCart === "function" && !window.addToCart.__karamaWrapped) {
+        var orig = window.addToCart;
+        window.addToCart = function (id) {
+          var r = orig.apply(this, arguments);
+          window.karamaToast();
+          return r;
+        };
+        window.addToCart.__karamaWrapped = true;
+      }
+    } catch (e) { /* never break the page */ }
+  }
+
+  function init() { renderBrandsStrip(); renderMegaMenu(); setupToast(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
