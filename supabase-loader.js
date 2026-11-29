@@ -1506,3 +1506,144 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
+// ===== Karama v15 additions (2026-11-29): EN/AR UI language toggle + beauty tips section =====
+(function () {
+  "use strict";
+  var GOLD = "#d4af37", ROSE = "#9e4770", CREAM = "#faf8f5", INK = "#1c1917", PLUM = "#3d2333";
+  var LANG_KEY = "karama_lang_v1";
+
+  var DICT = {
+    "الرئيسية": "Home", "المنتجات": "Products", "باقات الروتين": "Routine Bundles",
+    "تواصل سريع": "Quick Contact", "السلة": "Cart", "سلة المشتريات": "Shopping Cart",
+    "تسوقي الآن": "Shop Now", "تصفح الكتالوج": "Browse Catalog", "عرض جميع المنتجات": "View All Products",
+    "جمالك يبدأ من": "Your beauty starts at", "تجميل • عناية • عطور أصلية": "Beauty • Care • Original Perfumes",
+    "أضف للسلة": "Add to Cart", "أضف للسلة الآن": "Add to Cart Now", "+ أضف": "+ Add", "+ للسلة": "+ Cart",
+    "التفاصيل": "Details", "خصم": "OFF", "ج.م": "EGP",
+    "شحن مجاني للطلبات فوق": "Free shipping on orders over", "عند الدفع كاش": "when paying cash",
+    "الدفع عند الاستلام 💵": "Cash on Delivery 💵", "الدفع بالكارت 💳": "Pay by Card 💳",
+    "إنستاباي / محفظة إلكترونية": "InstaPay / E-wallet",
+    "الدفع عند الاستلام (كاش) — وفر 5% خصم فوري": "Cash on Delivery — save 5% instantly",
+    "بيانات التوصيل السريع": "Fast Delivery Details", "طريقة الدفع:": "Payment Method:",
+    "تغليف هدايا:": "Gift Wrap:", "تأكيد وإرسال الطلب عبر واتساب 💬": "Confirm & Send Order via WhatsApp 💬",
+    "المجموع الفرعي:": "Subtotal:", "خصم الدفع كاش (5%):": "Cash discount (5%):", "خصم الكوبون:": "Coupon discount:",
+    "الإجمالي المطلوب:": "Total Due:", "تفعيل": "Apply",
+    "القاهرة والجيزة (شحن 60 ج.م)": "Cairo & Giza (shipping 60 EGP)",
+    "الإسكندرية والدلتا (شحن 75 ج.م)": "Alexandria & Delta (shipping 75 EGP)",
+    "الصعيد ومدن القناة (شحن 90 ج.م)": "Upper Egypt & Canal Cities (shipping 90 EGP)",
+    "سلتك فارغة حالياً — أضف منتجاً أو باقة لتبدأ الطلب.": "Your cart is empty — add a product or bundle to start your order.",
+    "شحن لكل المحافظات": "Shipping to all governorates", "توصيل سريع 🚚": "Fast Delivery 🚚",
+    "خدمة عملاء سريعة على واتساب": "Fast WhatsApp customer service",
+    "أسعار منافسة وعروض مستمرة": "Competitive prices & ongoing offers",
+    "تجربة تسوق موثوقة لمنتجات التجميل والعطور الأصلية": "A trusted shopping experience for original beauty & perfumes",
+    "سياسات الثقة": "Trust Policies", "سياسة الخصوصية": "Privacy Policy", "الشحن والاسترجاع": "Shipping & Returns",
+    "الأسئلة الشائعة": "FAQ", "تتبع الطلب": "Track Order", "اختبار البشرة": "Skin Quiz",
+    "تحدث معنا عبر واتساب": "Chat with us on WhatsApp", "دعم عبر واتساب 💬": "WhatsApp Support 💬",
+    "© 2026 كرامة بيوتي — جميع الحقوق محفوظة": "© 2026 Karama Beauty — All rights reserved",
+    "باقات الروتين والتجربة الأكثر طلباً": "Most-requested routine & trial bundles",
+    "اشترِ الروتين الكامل بسعر أوفر واحصل على نتائج أسرع": "Buy the full routine at a better price for faster results",
+    "أصلي 100% • فحص الكود التسلسلي (Batch Code)": "100% Original • Batch Code verified",
+    "عينة عطر فاخر (10 مل)": "Luxury Perfume Sample (10ml)", "عينات عطور للتجربة": "Perfume samples to try",
+    "جرّبي العطر في منزلك وتُخصم قيمتها من الزجاجة الكاملة.": "Try the perfume at home; its price is deducted from the full bottle.",
+    "الأقسام ▾": "Categories ▾", "🚚 تتبع شحنتك": "🚚 Track Shipment", "العروض %": "Offers %",
+    "تسوق حسب الماركة": "Shop by Brand", "الكل": "All", "المفضلة": "Favorites",
+    "أكمل روتينك": "Complete your routine", "شاهدتها مؤخراً": "Recently Viewed", "قد يعجبك أيضاً": "You May Also Like",
+    "تمت الإضافة إلى السلة": "Added to cart"
+  };
+
+  function getLang() { try { return localStorage.getItem(LANG_KEY) || "ar"; } catch (e) { return "ar"; } }
+  function setLang(l) { try { localStorage.setItem(LANG_KEY, l); } catch (e) {} }
+
+  var originals = new Map();
+  function translate(root) {
+    var lang = getLang();
+    var walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (n) {
+      var t = n.nodeValue;
+      if (!t || !t.trim()) return;
+      if (!originals.has(n)) originals.set(n, t);
+      var orig = originals.get(n);
+      if (lang === "en") {
+        var key = orig.trim();
+        if (DICT[key]) n.nodeValue = orig.replace(key, DICT[key]);
+      } else {
+        n.nodeValue = orig;
+      }
+    });
+    // placeholders
+    document.querySelectorAll("input[placeholder]").forEach(function (inp) {
+      if (!inp.__origPh) inp.__origPh = inp.getAttribute("placeholder");
+      if (lang === "en" && inp.__origPh.indexOf("ابحث") === 0) inp.setAttribute("placeholder", "Search perfumes, serums, skin type...");
+      else if (lang === "ar") inp.setAttribute("placeholder", inp.__origPh);
+    });
+  }
+
+  var observer = null, debounce = null;
+  function watch() {
+    if (observer) return;
+    observer = new MutationObserver(function () {
+      clearTimeout(debounce);
+      debounce = setTimeout(function () { translate(document.body); }, 250);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function renderLangBtn() {
+    try {
+      if (document.getElementById("karama-lang-btn")) return;
+      var header = document.querySelector("header");
+      if (!header) return;
+      var actions = header.querySelector(".flex.items-center.gap-2");
+      if (!actions) return;
+      var btn = document.createElement("button");
+      btn.id = "karama-lang-btn";
+      btn.style.cssText = "background:#fff;color:" + PLUM + ";border:1px solid rgba(212,175,55,.6);font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap";
+      btn.textContent = getLang() === "en" ? "عربي" : "EN";
+      btn.addEventListener("click", function () {
+        var next = getLang() === "en" ? "ar" : "en";
+        setLang(next);
+        btn.textContent = next === "en" ? "عربي" : "EN";
+        translate(document.body);
+      });
+      actions.appendChild(btn);
+    } catch (e) {}
+  }
+
+  // ---------- Beauty tips section ----------
+  function renderTips() {
+    try {
+      if (document.getElementById("karama-tips")) return;
+      var footer = document.querySelector("footer");
+      if (!footer || !footer.parentNode) return;
+      var tips = [
+        { icon: "🧴", title: "روتين بشرة بسيط وفعّال", body: "غسول لطيف صباحاً ومساءً، ثم سيروم مناسب لنوع بشرتك، ومرطب، وواقي شمس كل صباح — أربع خطوات تكفي لنضارة ثابتة." },
+        { icon: "💇‍♀️", title: "شعر صحي من أول غسلة", body: "ركّزي الشامبو على فروة الرأس فقط، والبلسم على الأطراف، واستخدمي ماسك ترطيب مرة أسبوعياً لتقليل الهيشان والتقصف." },
+        { icon: "🌸", title: "عطر يدوم أطول", body: "رشّي العطر على نقاط النبض بعد الترطيب مباشرة — الجلد المرطب يحتفظ بالرائحة ساعات أطول من الجلد الجاف." },
+        { icon: "💄", title: "مكياج يومي ثابت", body: "ابدئي ببرايمر خفيف، وطبقات رقيقة من كريم الأساس، وثبّتي ببودرة شفافة على منطقة الـT فقط لإطلالة طبيعية تدوم." }
+      ];
+      var sec = document.createElement("section");
+      sec.id = "karama-tips";
+      sec.className = "max-w-6xl mx-auto px-4 py-10";
+      sec.innerHTML = '<h3 class="karama-section-title font-extrabold mb-5">✨ نصايح الجمال من كرامة</h3>'
+        + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">'
+        + tips.map(function (t) {
+            return '<article style="background:linear-gradient(180deg,#ffffff,#fdf6f8);border:1px solid rgba(212,175,55,.4);border-top:4px solid ' + GOLD + ';border-radius:20px;padding:20px;box-shadow:0 8px 22px rgba(158,71,112,.08)">'
+              + '<div style="font-size:30px;margin-bottom:8px">' + t.icon + '</div>'
+              + '<h4 style="font-size:16px;font-weight:800;color:' + PLUM + ';margin:0 0 8px">' + t.title + '</h4>'
+              + '<p style="font-size:13.5px;line-height:1.9;color:#57534e;margin:0">' + t.body + '</p></article>';
+          }).join("")
+        + '</div>';
+      footer.parentNode.insertBefore(sec, footer);
+    } catch (e) {}
+  }
+
+  function init() {
+    renderLangBtn();
+    renderTips();
+    if (getLang() === "en") translate(document.body);
+    watch();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
